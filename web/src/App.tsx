@@ -42,7 +42,7 @@ export function App() {
   }, [ref]);
 
   const go = (next: Partial<typeof view>) => {
-    const v = { ...view, ...next };
+    const v = { ...view, team: ref?.id ?? view.team, map, ...next };
     const maps = index?.teams.find((t) => t.id === v.team)?.maps ?? {};
     if (!(v.map in maps)) v.map = Object.keys(maps).sort((a, b) => maps[b]! - maps[a]!)[0] ?? v.map;
     setView(v); setPicked(null); setNote("");
@@ -55,12 +55,12 @@ export function App() {
   const shown = useMemo(
     () => (layer === "duels" ? [] : (slice?.patterns ?? []).filter((p) => p.phase === layer).slice(0, 9)), [slice, layer]);
 
-  if (error) return <p className="pad">The data did not load ({error}). Run the pipeline, then reload.</p>;
+  if (error) return <p className="pad">The data did not load ({error}). The README explains how to build it.</p>;
   if (!index || !plans || !ready || !slice) return <p className="pad">Loading the floor plans…</p>;
 
   const plan = plans[map]!;
   const league = index.method.league[view.side];
-  const text = brief(ready, map, slice, mode);
+  const text = brief(ready, map, slice, mode, index.synthetic);
   const copy = () => navigator.clipboard.writeText(text).then(() => setNote("Copied"), () => setNote("Your browser blocked the copy"));
   const show = (c: Card) => {
     const p = slice.patterns.find((q) => q.phase === c.phase && q.agent === c.agent && q.ability === c.ability && q.x === c.x && q.y === c.y);
@@ -80,6 +80,9 @@ export function App() {
           <Toggle label="Purpose" value={mode} set={setMode} options={[["scout", "Scout them"], ["own", "Check ourselves"]]} />
         </div>
       </header>
+      {index.synthetic && (
+        <p className="demo" role="note"><b>Synthetic demo data.</b> These teams, players, maps and matches are invented. The analysis is the same code that runs on real matches.</p>
+      )}
 
       <main>
         <section className="map"><div className="stick">
@@ -153,7 +156,7 @@ export function App() {
             <li key={s.place + s.window}>{s.place}, {s.window.replace("-", " to ")}: {s.k} {s.k === 1 ? "kill" : "kills"}</li>))}</ul>}
         </div>
       </section>
-      <MethodBand m={index.method} />
+      <MethodBand m={index.findings ?? index.method} synthetic={index.synthetic} />
     </>
   );
 }

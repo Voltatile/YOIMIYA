@@ -1,7 +1,11 @@
 """Stage 3: aggregate per team, map and side, then write the JSON the web app reads.
 
-    python -m etl.analyze                 # demo teams -> web/public/data (aggregates only)
-    python -m etl.analyze --all           # every team -> .cache/full-data (git-ignored)
+    python -m etl.analyze                 # Cloud9, Cloud9 GC and their opponents
+    python -m etl.analyze --all           # every team
+
+Both write web/public-grid/data, which is git-ignored because it is built from licensed
+data. The league-wide findings, which are plain totals, go to etl/findings.json.
+The public demo is made by etl/demo.py from invented matches.
 """
 from __future__ import annotations
 
@@ -218,7 +222,10 @@ def backtest_job(args):
 
 def backtest(pool, by_team_map: dict) -> dict:
     res = [x for part in pool.map(backtest_job, by_team_map.items_(), chunksize=4) for x in part]
+
     def summary(sel):
+        if not sel:
+            return {"n": 0, "held": 0, "then": 0.0, "later": 0.0}
         return {"n": len(sel), "held": sum(q[3] >= GATE["low"] for q in sel),
                 "then": round(float(np.mean([q[2] for q in sel])), 3), "later": round(float(np.mean([q[3] for q in sel])), 3)}
     return {"passed": summary([q for q in res if q[0]]), "rejected": summary([q for q in res if not q[0]]),
@@ -259,19 +266,28 @@ LEAGUE: dict = {}
 
 
 def main() -> None:
-    global MODEL
     ap = argparse.ArgumentParser()
-    ap.add_argument("--all", action="store_true", help="every team, written to the git-ignored cache")
+    ap.add_argument("--all", action="store_true", help="every team, not only Cloud9 and its opponents")
     args = ap.parse_args()
-
     rows, audit, occ, state = load_all()
     ok = valid_games()
     rows = [r for r in rows if r["game"] in ok]
     state = [s for s in state if s[7] in ok]
-    print(f"{len(rows)} rounds on {len({r['game'] for r in rows})} valid maps")
+    wanted = {t for r in rows if args.all or DEMO_TEAMS & r["teams"].keys() for t in r["teams"]}
+    method = build(rows, audit, occ, state, load_callouts(), corpus_stats(), wanted,
+                   ROOT / "web" / "public-grid" / "data", {"synthetic": False})
+    (ROOT / "etl" / "findings.json").write_text(json.dumps(method, indent=1) + "\n", encoding="utf-8")
 
+
+def dump(path: Path, data) -> None:
+    path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False), encoding="utf-8")
+
+
+def build(rows, audit, occ, state, calls, corpus, wanted: set, out: Path, extra: dict) -> dict:
+    """Analyse slim rounds and write the bundle the web app reads. Returns the league findings."""
+    global MODEL
+    print(f"{len(rows)} rounds on {len({r['game'] for r in rows})} maps")
     MODEL, trade = fit_trade_model(rows)
-    calls = load_callouts()
     for name in sorted({r["map"] for r in rows}):
         sel = [r for r in rows if r["map"] == name]
         FRAMES[name] = Frame(name, sel[0]["bounds"], occ[name],
@@ -288,9 +304,6 @@ def main() -> None:
             by_team[t].append(r)
             by_team_map.setdefault((t, r["map"]), []).append(r)
 
-    wanted = set(by_team)
-    if not args.all:
-        wanted = DEMO_TEAMS | {o for t in DEMO_TEAMS for r in by_team[t] for o in r["teams"]}
     with ProcessPoolExecutor() as pool:  # forked, so workers share FRAMES, LEAGUE and MODEL
         teams = [t for t in pool.map(team_job, [(t, by_team[t]) for t in sorted(wanted)]) if t]
         bt = backtest(pool, by_team_map)
@@ -305,7 +318,6 @@ def main() -> None:
         league[s] = {"won": round(1 - len(lost) / len(sel), 3), "traded": round(float(np.mean([o["traded"] for o in lost])), 3),
                      "convert": round(float(np.mean(conv)), 3), "supported": round(float(np.mean([bool(o["support"]) for o in sel])), 3),
                      "nearest": round(float(np.median([o["near"] for o in sel])), 1)}
-    corpus = corpus_stats()
     n_led = sum(v for (k, _), v in audit.items() if k == "n")
     method = {
         "rounds": len(rows), "maps": len({r["game"] for r in rows}), "series": len({r["series"] for r in rows}),
@@ -316,21 +328,18 @@ def main() -> None:
         "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "league": league, "clock_t": list(CLOCK),
     }
 
-    out = ROOT / (".cache/full-data" if args.all else "web/public/data")
     shutil.rmtree(out, ignore_errors=True)
     (out / "teams").mkdir(parents=True)
-    dump = lambda p, d: p.write_text(json.dumps(d, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")  # noqa: E731
     for t in teams:
         dump(out / "teams" / f"{t['id']}.json", t)
     dump(out / "maps.json", {m: f.export() for m, f in FRAMES.items()})
     index = [{"id": t["id"], "name": t["name"], "last": t["last"], "event": t["event"], "core_maps": t["core_maps"],
               "maps": {m: sum(s["maps"] for s in v.values()) // len(v) for m, v in t["maps"].items()},
               "cards": sum(len(s["cards"]) for v in t["maps"].values() for s in v.values())} for t in teams]
-    dump(out / "index.json", {"teams": sorted(index, key=lambda t: t["name"].lower()), "method": method})
+    dump(out / "index.json", {"teams": sorted(index, key=lambda t: t["name"].lower()), "method": method, **extra})
     size = sum(f.stat().st_size for f in out.rglob("*.json"))
-    print(f"{len(teams)} teams -> {out} ({size / 1e6:.1f} MB)")
-    print(json.dumps({k: method[k] for k in ("ledger", "offgrid", "backtest", "league", "dry")}, indent=1))
-    print(json.dumps(trade))
+    print(f"{len(teams)} teams, {sum(t['cards'] for t in index)} cards -> {out} ({size / 1e6:.1f} MB)")
+    return method
 
 
 if __name__ == "__main__":

@@ -14,20 +14,39 @@ Built for Sky's The Limit 2026, Category 1 (Utility Placement & Ability Analysis
 - **Utility in hand, and the Operator.** Charges still held by living players by round clock, against the league. Who starts with an Operator, and where it gets kills.
 - **Check ourselves.** The same view of your own team, with advice on what to vary.
 
-## Run it
+## Try the demo
 
-Clone the [official data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter) next to this folder, or set `STL_DATA_DIR`.
+Needs Node.js 22 or later. No account, key or match data.
+
+```bash
+git clone https://github.com/Voltatile/yoimiya.git
+cd yoimiya/web
+npm install
+npm run dev
+```
+
+The demo opens with **synthetic data**, and says so at the top of the page. Six invented teams play 90 maps on three invented floor plans. `etl/demo.py` makes up the matches, then the same analysis code that reads real matches finds the habits. No number in the demo is about a real team. The section on tested habits at the bottom is the exception: it shows totals measured on the official data, and is labelled that way.
+
+`npm run build` writes a static site to `web/dist` that any web host can serve. To rebuild the demo data, run `pip install -r requirements.txt` and `python -m etl.demo` from the top folder.
+
+## Run it on the official data
+
+Registered hackathon participants can use the [official data](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter). Clone it next to this folder, or set `STL_DATA_DIR`. From the top folder:
 
 ```bash
 pip install -r requirements.txt
-python -m etl.extract          # about 2 minutes on 4 cores; writes .cache/ (git-ignored)
-python -m etl.analyze          # about 20 seconds; writes web/public/data
-cd web && npm install && npm run dev
+python -m etl.extract          # about 2 minutes on 4 cores; writes .cache/
+python -m etl.analyze          # about 20 seconds; writes web/public-grid/data
+cd web && npm install && npm run dev:grid
 ```
 
-`python -m etl.analyze --all` builds every team into `.cache/full-data`. Tests: `python -m pytest` and `cd web && npm test`.
+This covers Cloud9, Cloud9 GC and their opponents. Add `--all` to `etl.analyze` for every team. Both output folders are git-ignored, and the site built from them (`npm run build:grid`) must stay private.
+
+Tests: `python -m pytest`, and `cd web && npm test`.
 
 ## Method
+
+The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-up.
 
 | Question | Answer in the data |
 |---|---|
@@ -49,10 +68,13 @@ cd web && npm install && npm run dev
 - Place names are the nearest callout point, so they can be one area off.
 - Charges that refill mid-round are not seen until the next snapshot.
 
-## Data licence
+## Data and third parties
 
-The match data is proprietary and is not in this repository. Neither is the bundle built from it: `web/public/data` is git-ignored, so run the two pipeline steps above before you open the app. That bundle holds aggregates plus up to six example rounds per habit, for 14 teams. `tests/test_no_leak.py` fails if raw data files or GRID record IDs appear among the project files.
+- **Match data** is proprietary to GRID and is not in this repository, nor is the bundle built from it. `etl/findings.json` holds league-wide totals only. `tests/test_no_leak.py` fails if raw data files are added, or if the published bundle is anything but the invented one. Match data by GRID, © GRID eSports GmbH and Riot Games, Inc. Supplements © 2026 Cloud9 Esports, Inc.
+- **Callouts** in `etl/callouts.csv` (names and coordinates) come from [valorant-api.com](https://valorant-api.com), an unofficial community API. Only the official-data path uses them. Site positions are measured from plants.
+- **Font**: Overpass, SIL Open Font License, loaded from Google Fonts.
+- **Artwork**: none from Riot Games, GRID, Cloud9 or any player. Agent and ability names are used only to say what was cast.
 
-Callout names and coordinates in `etl/callouts.csv` come from valorant-api.com. Site positions are measured from plants.
+YOIMIYA isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-Match data by GRID, © GRID eSports GmbH and Riot Games, Inc. Supplements © 2026 Cloud9 Esports, Inc. Not endorsed by Riot Games. Code is MIT.
+Code is [MIT](LICENSE).

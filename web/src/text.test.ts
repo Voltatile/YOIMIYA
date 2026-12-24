@@ -27,6 +27,10 @@ describe("text", () => {
     expect(brief(team, "lotus", s, "scout")).toContain("- DO");
     expect(brief(team, "lotus", s, "own")).toContain("- OWN");
   });
+  it("labels a brief made from invented matches", () => {
+    expect(brief(team, "kilnyard", slice, "scout", true)).toContain("Synthetic demo data");
+    expect(brief(team, "lotus", slice, "scout")).not.toContain("Synthetic");
+  });
   it("separates markers that sit on one spot", () => {
     const [a, b] = spread([{ x: 5, y: 5 }, { x: 5, y: 5 }], 4);
     expect(Math.hypot(a![0] - b![0], a![1] - b![1])).toBeGreaterThan(3.9);

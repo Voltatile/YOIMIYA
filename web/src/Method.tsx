@@ -3,7 +3,7 @@ import { clock, pct } from "./text";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
-export function MethodBand({ m }: { m: Method }) {
+export function MethodBand({ m, synthetic }: { m: Method; synthetic: boolean }) {
   const { passed, rejected } = m.backtest;
   const curve = [...new Set(m.trade.curve.map((c) => c.lo))].map((lo) => ({
     lo, hi: m.trade.curve.find((c) => c.lo === lo)!.hi,
@@ -15,6 +15,7 @@ export function MethodBand({ m }: { m: Method }) {
   return (
     <section className="method">
       <h2>{pct(passed.held / passed.n)} of tested habits were still there on later maps</h2>
+      {synthetic && <p className="lead"><b>This section is real.</b> It was measured on the official hackathon match data, not on the invented matches above. That data is licensed, so the demo ships without it.</p>}
       <p className="lead">
         We found habits on the first 60% of each team&apos;s maps, then looked for them on the rest. A habit reaches the brief only if it shows
         in at least {pct(m.gate.freq)} of rounds, on {m.gate.maps} maps or more, on {pct(m.gate.spread)} of those maps, and its interval stays above {pct(m.gate.low)}.
@@ -48,7 +49,7 @@ export function MethodBand({ m }: { m: Method }) {
         <li>Cloud9&apos;s main team appears only in 2025 matches. Cloud9 GC appears from July to September 2026.</li>
         <li>GRID does not record where an ability lands, so this tool never claims to know.</li>
       </ul>
-      <p className="legal">Match data by GRID, © GRID eSports GmbH and Riot Games. Not endorsed by Riot Games. Floor plans are drawn from player positions.</p>
+      <p className="legal">{synthetic ? "Floor plans above are invented. Findings in this section use match data" : "Floor plans are drawn from player positions. Match data"} by GRID, © GRID eSports GmbH and Riot Games. YOIMIYA isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
     </section>
   );
 }

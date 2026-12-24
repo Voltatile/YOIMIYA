@@ -6,9 +6,10 @@ stl-hackathon-2026-grid-starter/
 *.sqlite
 *.duckdb
 *.pkl
-.cache/
-# Bundle built by etl.analyze: rebuild it locally
-web/public/data/
+.cache
+# Bundle built from licensed data by etl.analyze: rebuild it locally
+web/public-grid/
+dist-grid/
 node_modules/
 dist/
 __pycache__/

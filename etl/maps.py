@@ -11,9 +11,6 @@ from pathlib import Path
 
 import numpy as np
 
-SITES = {"haven": 3, "lotus": 3}
-
-
 def load_callouts() -> dict:
     out = defaultdict(list)
     with open(Path(__file__).with_name("callouts.csv"), newline="") as fh:
@@ -44,7 +41,7 @@ class Frame:
         self.h = math.ceil((bounds["max"]["x"] - bounds["min"]["x"]) / 100)
         self.callouts = [(n, x, y) for n, x, y in callouts if not n.endswith("Site")]
         self.sites = []
-        for sx, sy in plant_sites(plants, SITES.get(name, 2)) if len(plants) >= 10 else []:
+        for sx, sy in plant_sites(plants, sum(n.endswith("Site") for n, _, _ in callouts)) if len(plants) >= 10 else []:
             letter = min(callouts, key=lambda c: math.dist(c[1:], (sx, sy)))[0][0]
             self.sites.append((letter, sx, sy))
             self.callouts.append((f"{letter} Site", sx, sy))

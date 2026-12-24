@@ -51,4 +51,5 @@ export type Method = {
   league: Record<Side, League>; clock_t: number[];
 };
 export type TeamRef = { id: string; name: string; last: string; event: string; core_maps: number; maps: Record<string, number>; cards: number };
-export type Index = { teams: TeamRef[]; method: Method };
+/** `findings` is present only in the synthetic demo: the results measured on the official data. */
+export type Index = { teams: TeamRef[]; method: Method; synthetic: boolean; findings?: Method };

@@ -25,10 +25,11 @@ const evidence = (c: Card) =>
   (c.maps ? `; ${c.maps_hit} of ${c.maps} maps)` : ")");
 
 /** The brief as Markdown: short enough to read before a scrim. */
-export function brief(team: Team, map: string, slice: Slice, mode: Mode): string {
+export function brief(team: Team, map: string, slice: Slice, mode: Mode, synthetic = false): string {
   const lines = [
     `# ${team.name}, ${nice(map)}, ${sideWord(slice.side)}`,
     "",
+    ...(synthetic ? ["**Synthetic demo data. This team, its players and its matches are invented.**", ""] : []),
     `${slice.rounds} rounds on ${slice.maps} maps, ${slice.from} to ${slice.to}. ` +
       `Counts only maps where at least four of ${team.roster.join(", ")} played.`,
     "",

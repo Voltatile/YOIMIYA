@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:grid": "vite --mode grid",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:grid": "tsc --noEmit && vite build --mode grid",
     "test": "vitest run"
   },
   "dependencies": {

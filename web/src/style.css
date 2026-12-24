@@ -59,6 +59,7 @@ figure{margin:0 0 10px}figcaption{font-size:14px;color:var(--soft);min-height:42
 .bar.hot i{background:var(--hot)}.method small{color:var(--ink)}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 0;border-bottom:1px solid var(--soft)}
 .notes{margin-bottom:20px}.method>h3{margin-top:32px}.notes li{padding:8px 0;border-top:1px solid var(--soft);max-width:100ch}
+.demo{margin:0;padding:10px max(20px,2vw);background:#ffd84d;color:#1b1b1b;font-size:15px}
 .legal{font-size:13px;margin:0}
 @media(max-width:900px){main,.facts,.cols{grid-template-columns:minmax(0,1fr)}.plan{max-height:none}.stick{position:static}}
 @media print{:root{color-scheme:light}header,.map,.facts,.method,.actions,.spots,.link{display:none!important}main{display:block}.brief{padding:0}.cards li{break-inside:avoid}}
