@@ -1,0 +1,16 @@
+# Sky's The Limit 2026 hackathon data: licensed, must not be committed
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb
+*.pkl
+.cache/
+# Bundle built by etl.analyze: rebuild it locally
+web/public/data/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.idea/workspace.xml

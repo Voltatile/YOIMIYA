@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { spread } from "./Plan";
+import { brief, clock, nice, readHash } from "./text";
+import type { Slice, Team } from "./types";
+
+const rate = { k: 6, n: 10, lo: 0.4, hi: 0.8 };
+const team = { name: "Test Five", roster: ["a", "b", "c", "d", "e"] } as Team;
+const slice = {
+  side: "defender", rounds: 40, maps: 4, from: "2026-01-01", to: "2026-02-01", cards: [],
+  entry: { won: rate, traded: rate, convert: rate, expected: null },
+} as unknown as Slice;
+
+describe("text", () => {
+  it("counts the round clock down from 1:40", () => {
+    expect([0, 20, 95, 130].map(clock)).toEqual(["1:40", "1:20", "0:05", "0:00"]);
+  });
+  it("reads only well-formed links", () => {
+    expect(readHash("#79-lotus-defender")).toEqual({ team: "79", map: "lotus", side: "defender" });
+    expect(readHash("#79-lotus-middle")).toBeNull();
+    expect(readHash("#../x-lotus-defender")).toBeNull();
+  });
+  it("names agents", () => expect([nice("kay/o"), nice("toxic-screen")]).toEqual(["KAY/O", "Toxic Screen"]));
+  it("says so when nothing passed", () => expect(brief(team, "lotus", slice, "scout")).toContain("No habit passed the test"));
+  it("changes the advice between scouting and self-check", () => {
+    const card = { ...rate, type: "pattern", if: "x", then: "y", do: "DO", own: "OWN", drop: "D", receipts: [] };
+    const s = { ...slice, cards: [card] } as unknown as Slice;
+    expect(brief(team, "lotus", s, "scout")).toContain("- DO");
+    expect(brief(team, "lotus", s, "own")).toContain("- OWN");
+  });
+  it("separates markers that sit on one spot", () => {
+    const [a, b] = spread([{ x: 5, y: 5 }, { x: 5, y: 5 }], 4);
+    expect(Math.hypot(a![0] - b![0], a![1] - b![1])).toBeGreaterThan(3.9);
+  });
+});

@@ -1,0 +1,4 @@
+zstandard
+orjson
+numpy
+pytest
