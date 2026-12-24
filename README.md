@@ -40,7 +40,7 @@ python -m etl.analyze          # about 20 seconds; writes web/public-grid/data
 cd web && npm install && npm run dev:grid
 ```
 
-This covers Cloud9, Cloud9 GC and their opponents. Add `--all` to `etl.analyze` for every team. Both output folders are git-ignored, and the site built from them (`npm run build:grid`) must stay private.
+This analyses every team in the data. A team gets a page once its current roster has played at least 3 matches on one map: 110 of 160 do. Both output folders are git-ignored, and the site built from them (`npm run build:grid`) must stay private.
 
 Tests: `python -m pytest`, and `cd web && npm test`.
 

@@ -1,15 +1,13 @@
 """Stage 3: aggregate per team, map and side, then write the JSON the web app reads.
 
-    python -m etl.analyze                 # Cloud9, Cloud9 GC and their opponents
-    python -m etl.analyze --all           # every team
+    python -m etl.analyze
 
-Both write web/public-grid/data, which is git-ignored because it is built from licensed
+Covers every team in the data and writes web/public-grid/data, which is git-ignored because it is built from licensed
 data. The league-wide findings, which are plain totals, go to etl/findings.json.
 The public demo is made by etl/demo.py from invented matches.
 """
 from __future__ import annotations
 
-import argparse
 import csv
 import json
 import math
@@ -27,7 +25,6 @@ from .maps import Frame, load_callouts
 from .patterns import GATE, PHASES, exposure, find, recheck, side_rounds, split_maps, status
 from .stats import clustered, logit_fit, wilson
 
-DEMO_TEAMS = {"79", "3429"}  # Cloud9 and Cloud9 GC, plus every opponent they met with enough maps
 MIN_MAPS, MAX_RECEIPTS = 3, 6
 FRAMES: dict = {}
 MODEL: np.ndarray | None = None
@@ -266,15 +263,11 @@ LEAGUE: dict = {}
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--all", action="store_true", help="every team, not only Cloud9 and its opponents")
-    args = ap.parse_args()
     rows, audit, occ, state = load_all()
     ok = valid_games()
     rows = [r for r in rows if r["game"] in ok]
     state = [s for s in state if s[7] in ok]
-    wanted = {t for r in rows if args.all or DEMO_TEAMS & r["teams"].keys() for t in r["teams"]}
-    method = build(rows, audit, occ, state, load_callouts(), corpus_stats(), wanted,
+    method = build(rows, audit, occ, state, load_callouts(), corpus_stats(),
                    ROOT / "web" / "public-grid" / "data", {"synthetic": False})
     (ROOT / "etl" / "findings.json").write_text(json.dumps(method, indent=1) + "\n", encoding="utf-8")
 
@@ -283,7 +276,7 @@ def dump(path: Path, data) -> None:
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False), encoding="utf-8")
 
 
-def build(rows, audit, occ, state, calls, corpus, wanted: set, out: Path, extra: dict) -> dict:
+def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dict:
     """Analyse slim rounds and write the bundle the web app reads. Returns the league findings."""
     global MODEL
     print(f"{len(rows)} rounds on {len({r['game'] for r in rows})} maps")
@@ -305,7 +298,7 @@ def build(rows, audit, occ, state, calls, corpus, wanted: set, out: Path, extra:
             by_team_map.setdefault((t, r["map"]), []).append(r)
 
     with ProcessPoolExecutor() as pool:  # forked, so workers share FRAMES, LEAGUE and MODEL
-        teams = [t for t in pool.map(team_job, [(t, by_team[t]) for t in sorted(wanted)]) if t]
+        teams = [t for t in pool.map(team_job, [(t, by_team[t]) for t in sorted(by_team)]) if t]
         bt = backtest(pool, by_team_map)
 
     openers = {s: [o for r in rows for t, o in r["opener"].items() if o and r["teams"][t]["side"] == s]
@@ -328,6 +321,8 @@ def build(rows, audit, occ, state, calls, corpus, wanted: set, out: Path, extra:
         "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "league": league, "clock_t": list(CLOCK),
     }
 
+    shown = {t["id"] for t in teams}
+    left_out = sorted((r[-1]["teams"][t]["name"] for t, r in by_team.items() if t not in shown), key=str.lower)
     shutil.rmtree(out, ignore_errors=True)
     (out / "teams").mkdir(parents=True)
     for t in teams:
@@ -336,7 +331,7 @@ def build(rows, audit, occ, state, calls, corpus, wanted: set, out: Path, extra:
     index = [{"id": t["id"], "name": t["name"], "last": t["last"], "event": t["event"], "core_maps": t["core_maps"],
               "maps": {m: sum(s["maps"] for s in v.values()) // len(v) for m, v in t["maps"].items()},
               "cards": sum(len(s["cards"]) for v in t["maps"].values() for s in v.values())} for t in teams]
-    dump(out / "index.json", {"teams": sorted(index, key=lambda t: t["name"].lower()), "method": method, **extra})
+    dump(out / "index.json", {"teams": sorted(index, key=lambda t: t["name"].lower()), "left_out": left_out, "method": method, **extra})
     size = sum(f.stat().st_size for f in out.rglob("*.json"))
     print(f"{len(teams)} teams, {sum(t['cards'] for t in index)} cards -> {out} ({size / 1e6:.1f} MB)")
     return method

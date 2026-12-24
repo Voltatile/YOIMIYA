@@ -195,7 +195,7 @@ def room_names(name: str) -> list:
 def main(out: Path = ROOT / "web" / "public" / "data") -> None:
     findings = json.loads((ROOT / "etl" / "findings.json").read_text(encoding="utf-8"))
     build(make_corpus(), Counter(), {m: floor_cells(m) for m in MAPS}, [], {m: room_names(m) for m in MAPS}, Counter(),
-          set(TEAMS), out, {"synthetic": True, "findings": findings})
+          out, {"synthetic": True, "findings": findings})
 
 
 if __name__ == "__main__":

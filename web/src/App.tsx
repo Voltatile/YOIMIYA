@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClockChart, Meter } from "./Charts";
 import { MethodBand } from "./Method";
 import { Plan } from "./Plan";
-import { brief, clock, type Mode, nice, pct, PHASES, readHash, sideWord } from "./text";
+import { brief, byCircuit, clock, type Mode, nice, pct, PHASES, readHash, sideWord } from "./text";
 import type { Card, FloorPlan, Index, Pattern, Phase, Receipt, Side, Team } from "./types";
 
 const get = async <T,>(path: string): Promise<T> => {
@@ -73,7 +73,8 @@ export function App() {
         <h1>YOIMIYA</h1>
         <div className="pickers">
           <label>Team<select id="team" value={ready.id} onChange={(e) => go({ team: e.target.value })}>
-            {index.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            {byCircuit(index.teams).map(([group, teams]) => (
+              <optgroup key={group} label={group}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>
           <label>Map<select id="map" value={map} onChange={(e) => go({ map: e.target.value })}>
             {Object.entries(ref!.maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => <option key={m} value={m}>{nice(m)} ({n} maps)</option>)}</select></label>
           <Toggle label="Side" value={view.side} set={(side) => go({ side })} options={[["defender", "Defending"], ["attacker", "Attacking"]]} />
@@ -156,7 +157,7 @@ export function App() {
             <li key={s.place + s.window}>{s.place}, {s.window.replace("-", " to ")}: {s.k} {s.k === 1 ? "kill" : "kills"}</li>))}</ul>}
         </div>
       </section>
-      <MethodBand m={index.findings ?? index.method} synthetic={index.synthetic} />
+      <MethodBand m={index.findings ?? index.method} synthetic={index.synthetic} leftOut={index.left_out} />
     </>
   );
 }

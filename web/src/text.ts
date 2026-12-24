@@ -13,6 +13,17 @@ export const PHASES = [
   { id: "mid", label: "20 to 40 s" }, { id: "late", label: "After 40 s" },
 ] as const;
 
+/** Teams under the circuit and year of their last match, so a long list stays easy to scan. */
+export function byCircuit<T extends { event: string; last: string }>(teams: T[]): [string, T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const t of teams) {
+    const circuit = /^(VCT|VALORANT)/.test(t.event) ? "VCT" : t.event.startsWith("Game Changers") ? "Game Changers" : t.event;
+    const key = `${circuit} ${t.last.slice(0, 4)}`;
+    groups.set(key, [...(groups.get(key) ?? []), t]);
+  }
+  return [...groups].sort(([a], [b]) => (a.slice(-4) === b.slice(-4) ? b.localeCompare(a) : b.slice(-4).localeCompare(a.slice(-4))));
+}
+
 export type Mode = "scout" | "own";
 
 export function readHash(hash: string): { team: string; map: string; side: Side } | null {

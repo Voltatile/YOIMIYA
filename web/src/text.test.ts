@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spread } from "./Plan";
-import { brief, clock, nice, readHash } from "./text";
+import { brief, byCircuit, clock, nice, readHash } from "./text";
 import type { Slice, Team } from "./types";
 
 const rate = { k: 6, n: 10, lo: 0.4, hi: 0.8 };
@@ -30,6 +30,10 @@ describe("text", () => {
   it("labels a brief made from invented matches", () => {
     expect(brief(team, "kilnyard", slice, "scout", true)).toContain("Synthetic demo data");
     expect(brief(team, "lotus", slice, "scout")).not.toContain("Synthetic");
+  });
+  it("groups teams by circuit and year, newest first", () => {
+    const teams = [{ event: "VALORANT Masters - Masters Toronto", last: "2025-06-22" }, { event: "Game Changers NA - Split 1 2026", last: "2026-05-01" }, { event: "VCT Americas", last: "2025-08-01" }];
+    expect(byCircuit(teams).map(([g, t]) => [g, t.length])).toEqual([["Game Changers 2026", 1], ["VCT 2025", 2]]);
   });
   it("separates markers that sit on one spot", () => {
     const [a, b] = spread([{ x: 5, y: 5 }, { x: 5, y: 5 }], 4);

@@ -3,7 +3,7 @@ import { clock, pct } from "./text";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
-export function MethodBand({ m, synthetic }: { m: Method; synthetic: boolean }) {
+export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: boolean; leftOut: string[] }) {
   const { passed, rejected } = m.backtest;
   const curve = [...new Set(m.trade.curve.map((c) => c.lo))].map((lo) => ({
     lo, hi: m.trade.curve.find((c) => c.lo === lo)!.hi,
@@ -44,6 +44,7 @@ export function MethodBand({ m, synthetic }: { m: Method; synthetic: boolean }) 
       <h3>What the numbers rest on</h3>
       <ul className="notes">
         <li>{num(m.rounds)} rounds, {num(m.maps)} maps and {m.teams} teams from the official GRID hackathon data, {m.from} to {m.to}.</li>
+        {leftOut.length > 0 && <li>{leftOut.length} teams count towards these totals but have no page, because their current roster played fewer than 3 matches on every map: {leftOut.join(", ")}.</li>}
         <li>Setups come from ability events that GRID records in the buy phase. The {num(m.offgrid.n)} supplement records marked as missing from GRID are left out: {(100 * m.offgrid.at_reset / m.offgrid.n).toFixed(1)}% fire in the second before the buy phase starts, and {m.offgrid.in_buy_phase} fire during it.</li>
         <li>Charge counts match GRID&apos;s own snapshot at the plant {(100 * m.ledger.ok / m.ledger.n).toFixed(1)}% of the time ({num(m.ledger.n)} checks). The rest is mostly charges that refill mid-round.</li>
         <li>Cloud9&apos;s main team appears only in 2025 matches. Cloud9 GC appears from July to September 2026.</li>

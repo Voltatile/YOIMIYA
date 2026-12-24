@@ -52,4 +52,4 @@ export type Method = {
 };
 export type TeamRef = { id: string; name: string; last: string; event: string; core_maps: number; maps: Record<string, number>; cards: number };
 /** `findings` is present only in the synthetic demo: the results measured on the official data. */
-export type Index = { teams: TeamRef[]; method: Method; synthetic: boolean; findings?: Method };
+export type Index = { teams: TeamRef[]; left_out: string[]; method: Method; synthetic: boolean; findings?: Method };
