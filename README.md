@@ -1,6 +1,6 @@
-# HOTARU
+# YOIMIYA
 
-**H**abits of **O**pponents, **T**ested **A**cross **R**ounds & **U**tility
+**Y**our **O**pponent's **I**ntel, **M**apped **I**nto **Y**our **A**dvantage
 
 A VALORANT utility scout for coaches. It finds where a team places and casts its utility, tests whether each habit lasts, and puts only the ones that pass into a short if-then brief.
 

@@ -70,7 +70,7 @@ export function App() {
   return (
     <>
       <header>
-        <h1>HOTARU</h1>
+        <h1>YOIMIYA</h1>
         <div className="pickers">
           <label>Team<select id="team" value={ready.id} onChange={(e) => go({ team: e.target.value })}>
             {index.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
