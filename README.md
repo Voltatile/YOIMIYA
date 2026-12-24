@@ -16,7 +16,7 @@ Built for Sky's The Limit 2026, Category 1 (Utility Placement & Ability Analysis
 
 ## Try the demo
 
-Needs Node.js 22 or later. No account, key or match data.
+Needs Node.js 22.12 or later. No account, key or match data.
 
 ```bash
 git clone https://github.com/Voltatile/yoimiya.git
