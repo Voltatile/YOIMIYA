@@ -43,6 +43,18 @@ def logit_fit(x: np.ndarray, y: np.ndarray, steps: int = 30) -> tuple[np.ndarray
     return beta, beta / np.sqrt(np.diag(np.linalg.inv(hess)))
 
 
+def ols(x: np.ndarray, y: np.ndarray, cluster: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Least squares with a constant. Returns (coefficients, standard errors); rounds of one cluster are not independent."""
+    x = np.column_stack([x, np.ones(len(x))])
+    a = np.linalg.pinv(x.T @ x)
+    b = a @ x.T @ y
+    _, c = np.unique(cluster, return_inverse=True)
+    m, (n, k) = c.max() + 1, x.shape
+    s = np.column_stack([np.bincount(c, col * (y - x @ b), minlength=m) for col in x.T])
+    v = a @ (s.T @ s) @ a * m / max(m - 1, 1) * (n - 1) / max(n - k, 1)
+    return b, np.sqrt(np.clip(np.diag(v), 0, None))
+
+
 def auc(y: np.ndarray, p: np.ndarray) -> float:
     """How often a won round was given a higher chance than a lost one. 0.5 is a coin flip."""
     _, idx, count = np.unique(p, return_inverse=True, return_counts=True)

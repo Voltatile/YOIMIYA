@@ -75,13 +75,36 @@ Only equipment and strength are in the chance. The board still shows ready ultim
 
 These are associations, not proof of what wins a round. A chance of 76% still means one loss in four.
 
+## The win plan
+
+The plan answers "what should we prepare against this team?" with three points, and says how well each one is proven.
+
+**What we tested first.** We wrote down 28 choices a team makes: 3 about buying, 11 on attack, 2 after the plant, 10 on defence and 2 on either side. Each was read at a fixed moment, from where the players stood and what they had at that moment. We then compared rounds in like situations: same map, equipment, money, ready ultimates, team strength and time. Choices that looked good in Game Changers 2025 were tried again on Game Changers 2026 and VCT 2025 together, with a Holm correction for trying several.
+
+Two choices held. Both are about attackers who go to one site at once after the first kill, with three or more players within 30 m of it 5 seconds later:
+
+| On new matches | Rounds won when they went | When they did not | Difference, like for like | In rounds without another kill in those 5 seconds |
+|---|---|---|---|---|
+| Lost the first player (4v5) | 39% | 30% | +9.6 (5.2 to 14.0) | +5.6 (0.2 to 10.9) |
+| Got the first kill (5v4) | 74% | 70% | +5.1 (0.8 to 9.4) | -0.5 (-6.2 to 5.1) |
+
+We call the first strong and the second medium. The second one goes away when no other kill follows, and its corrected p-value is just above 0.05. `etl/plan.py` makes this table. The wider study gave +7.4 (2.7 to 12.2) and +6.0 (1.6 to 10.4), with corrected p-values of 0.02 and 0.06. It used about 800 and 350 fewer rounds, since it also needed to know where players stood 10 seconds after the kill. The code for the other 26 choices is not in this repository.
+
+**Forcing or saving.** After a lost pistol, a force wins 25 points more of that round and 26 points less of the next. Over four rounds the two come out level: -0.07 rounds (-0.32 to 0.18). In later rounds after a loss, with 10k to 20k to spend, it is +0.07 (-0.03 to 0.17). Only rounds where all four are sure to be played count. Otherwise a losing team is seen only when it won enough to stay in the map, which flatters forcing.
+
+**What an opponent keeps doing.** Six team habits are read from up to ten maps, next to what is usual on the same maps and sides in earlier matches: an Operator on attack and on defence, utility in the first 20 seconds on attack and on defence, the time of the plant, and forcing. The plan shows a habit only when it is clearly away from usual. We tried this at every map of every team. A habit that clear was on the same side of usual over the next three maps 75% of the time (3,705 of 4,970 cases, which overlap). Below that come the utility spots that passed the test above. We found no counter to a habit that clearly wins more, so the plan says what to prepare for and calls the gain not proven.
+
+**Your team next to its equals.** The app shows how often your current five did each thing in the circuit and year of its last match. It sets that beside teams within 75 rating points in the same group, or beside all others when fewer than five are that close. It calls a difference only when the 95% interval leaves the other teams' rate out.
+
+**What the plan does not promise.** We built three-point plans for every team from Game Changers 2025 and scored them on later matches. Of 300 random plans, 55% did as well or better. So the app shows no expected gain, and the order of the three points follows the proof, not a forecast.
+
 ## An idea we dropped
 
 We expected attackers to win more against a defence that had used up its utility. In even 5v5 rounds after a full buy, we found no effect at any of the six times we tested, so no card says it. The app shows this result.
 
 ## The brief
 
-Fixed rules in `etl/cards.py` turn passed habits, Operator use and trade rates into at most five if-then cards. Each has its count, interval, example rounds and a rule for when to drop it. No language model writes them.
+Fixed rules in `etl/cards.py` and `web/src/winplan.ts` write every sentence. The first turns passed habits, Operator use and trade rates into at most five if-then cards, the second writes the win plan. Each card has its count, interval, example rounds and a rule for when to drop it. No language model writes them.
 
 ## The public demo
 

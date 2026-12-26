@@ -61,11 +61,17 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 0;bo
 .notes{margin-bottom:20px}.method>h3{margin-top:32px}.notes li{padding:8px 0;border-top:1px solid var(--soft);max-width:100ch}
 .demo{margin:0;padding:10px max(20px,2vw);background:#ffd84d;color:#1b1b1b;font-size:15px}
 .legal{font-size:13px;margin:0}
+.winplan{padding:26px max(20px,2vw) 34px;border-bottom:3px solid var(--ink)}.winplan .base{max-width:90ch}
+.winplan .cols>li{border-top:2px solid var(--ink);padding-top:14px}.winplan h3 span{color:var(--contour);margin-right:10px}
+.winplan .case{margin-top:18px}.winplan .case p{margin-bottom:6px}.winplan .meter{margin-bottom:6px}
+.winplan ul li{border-top:1px solid var(--line);padding:9px 0}.winplan ul li:first-child{border-top:0;padding-top:0}.winplan ul p{margin:0}.winplan .link{min-height:0;padding:0;margin-left:8px;line-height:inherit}
+.evidence{display:flex;gap:9px;font-size:14px;color:var(--soft);line-height:1.4}.evidence b{color:var(--ink)}.winplan ul+.evidence{margin-top:12px}
+.evidence>i{display:flex;gap:2px;align-items:end;flex:none;height:15px}.evidence i i{width:5px;height:6px;border:1px solid var(--ink);border-radius:1px}.evidence i i:nth-child(2){height:10px}.evidence i i:nth-child(3){height:14px}.evidence i .on{background:var(--ink)}
 .chance{margin-top:44px}.chance h2{font-size:clamp(24px,2.6vw,32px)}.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .chance th,.chance td{padding-right:10px;font-variant-numeric:tabular-nums}.chance tbody th{font-weight:400}.chance table{margin-bottom:12px}
 .chance .cols p{max-width:68ch}
 .board{padding:36px max(20px,2vw);border-top:3px solid var(--ink)}
-.board .head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}.board h2{font-size:clamp(24px,2.6vw,32px)}
+.head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}.board h2,.winplan h2{font-size:clamp(24px,2.6vw,32px)}
 .board .base{max-width:90ch}
 .scroll{position:relative;overflow-x:auto;overscroll-behavior-x:contain}
 .rounds{table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;min-width:100%;width:max-content}
@@ -90,4 +96,4 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 0;bo
 .under{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.under .spots{margin:0}.under .spots .picked{background:color-mix(in srgb,var(--ink) 9%,transparent)}
 @media(max-width:900px){main,.facts,.cols,.cols.two,.under{grid-template-columns:minmax(0,1fr)}.plan{max-height:none}.stick{position:static}}
 @media(max-width:600px){.rounds tr>:first-child{width:112px;font-size:14px;padding-right:6px}.rounds small{font-size:12px}.axis{font-size:11px;right:2px;top:56px;height:132px}.lane{height:116px;margin-top:56px}.rounds .part span{left:118px}}
-@media print{:root{color-scheme:light}header,.map,.facts,.method,.actions,.spots,.link{display:none!important}main{display:block}.brief{padding:0}.cards li{break-inside:avoid}}
+@media print{:root{color-scheme:light}header,.map,.facts,.method,.actions,.spots,.link{display:none!important}main{display:block}.brief,.winplan{padding:16px 0}.winplan label{display:none}.cards li,.winplan li{break-inside:avoid}}

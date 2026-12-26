@@ -27,7 +27,7 @@ from .abilities import ULTIMATE
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("STL_DATA_DIR", ROOT.parent / "stl-hackathon-2026-grid-starter"))
-CACHE = ROOT / ".cache" / "rounds-2"  # raise the number when the record below changes, so old files are not read
+CACHE = ROOT / ".cache" / "rounds-3"  # raise the number when the record below changes, so old files are not read
 
 WANTED = (
     "round-started-freezetime", "round-ended-freezetime", "player-used-ability",
@@ -42,6 +42,10 @@ WANTED = (
 WANTED_RE = re.compile(rb'"type":\s*"(?:' + b"|".join(re.escape(w.encode()) for w in WANTED) + rb')"')
 SKIP_HEAD_RE = re.compile(rb'"type":\s*"[a-zA-Z]+-![a-zA-Z]+-')
 MAX_FRAME_OFFSET_MS = 1250
+# Every event of these kinds carries where all ten players stand, which is how we follow a team's movement.
+MOVING = {"player-used-ability", "player-damaged-player", "player-killed-player", "player-selfkilled-player",
+          "player-teamkilled-player", "player-revived-player", "player-selfrevived-player", "player-pickedUp-item"}
+TRACK_S = 12  # seconds kept after the first death
 
 
 def read_lines(path: Path):
@@ -162,7 +166,7 @@ def extract_series(row: dict) -> dict:
                         "pos": (round(p["position"]["x"]), round(p["position"]["y"])) if p.get("position") else None,
                     } for t in game["teams"] for p in t["players"]},
                     "charges": charges_of(game),
-                    "casts": [], "kills": [], "damage": [], "revives": [], "pickups": [],
+                    "casts": [], "kills": [], "damage": [], "revives": [], "pickups": [], "track": [],
                     "plant": None, "end": None, "winner": None,
                 }
                 for at, cast in buy_casts:
@@ -211,6 +215,8 @@ def extract_series(row: dict) -> dict:
                 cur["winner"] = ev["actor"]["id"]
                 cur["win_type"] = ((ev["actor"].get("stateDelta") or {}).get("round") or {}).get("winType")
                 cur["end"] = round(now - cur["t0"], 3)
+            if cur is not None and kind in MOVING and (not cur["kills"] or now - cur["t0"] <= cur["kills"][0]["t"] + TRACK_S):
+                cur["track"].append((round(now - cur["t0"], 3), positions(ev["seriesState"])))
 
     kept = [r for r in rounds if r["game_id"] not in rolled_back and r["winner"]]
     stats["rounds_seen"], stats["rounds_kept"] = len(rounds), len(kept)

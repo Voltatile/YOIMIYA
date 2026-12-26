@@ -8,6 +8,7 @@ Built for Sky's The Limit 2026, Category 1 (Utility Placement & Ability Analysis
 
 ## What it does
 
+- **Win plan.** Pick your team and an opponent. The app gives three things to prepare: what to do after the first kill, what this opponent keeps doing, and when to force. It shows your own numbers next to teams of your strength, and labels how well each point is proven. It promises no win chance, because plans like this did no better than random ones on past matches.
 - **Floor plan.** Setups and casts by phase (before the round, 0 to 20 s, 20 to 40 s, later), drawn on plans made from player positions. No Riot artwork.
 - **Brief.** At most five if-then cards per map and side, each with its count, interval, example rounds and a rule for when to drop it. Fixed rules write the cards, not a language model.
 - **Round board.** For every match on the map, the win chance before each round, from both teams' equipment and their strength before the map. Ready ultimates and the result sit beside it, and the rounds that went most clearly against the chance are listed first for review.
@@ -26,7 +27,7 @@ npm install
 npm run dev
 ```
 
-The demo opens with **synthetic data**, and says so at the top of the page. Six invented teams play 90 maps on three invented floor plans. `etl/demo.py` makes up the matches, then the same analysis code that reads real matches finds the habits. No number in the demo is about a real team. The section on tested habits and the win chance at the bottom is the exception: it shows totals measured on the official data, and is labelled that way.
+The demo opens with **synthetic data**, and says so at the top of the page. Six invented teams play 90 maps on three invented floor plans. `etl/demo.py` makes up the matches, then the same analysis code that reads real matches finds the habits. No number in the demo is about a real team. The section at the bottom, on tested habits, the win plan and the win chance, is the exception: it shows totals measured on the official data, and is labelled that way.
 
 `npm run build` writes a static site to `web/dist` that any web host can serve. To rebuild the demo data, run `pip install -r requirements.txt` and `python -m etl.demo` from the top folder.
 
@@ -37,7 +38,7 @@ Registered hackathon participants can use the [official data](https://github.com
 ```bash
 pip install -r requirements.txt
 python -m etl.extract          # about 2 minutes on 4 cores; writes .cache/
-python -m etl.analyze          # about 20 seconds; writes web/public-grid/data
+python -m etl.analyze          # about a minute; writes web/public-grid/data
 cd web && npm install && npm run dev:grid
 ```
 
@@ -56,11 +57,16 @@ The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-
 | Are charge counts right? | 95.9% of 242,651 checks match GRID's snapshot at the plant |
 | Does the trade model generalise? | Fitted on 2025, it predicts 2026 trade rates within 2 points in each of five groups |
 | Is the round win chance right? | Set on Game Changers 2025. In Game Changers 2026 and VCT 2025, rounds sorted into five groups were won within 5 points of what it said |
+| Which choices win more rounds? | Of 28 we tested, two held on new matches: attackers who go to a site at once after losing, or getting, the first kill |
+| Is forcing better than saving? | Neither. Over four rounds they come out level |
+| Do a team's general habits last? | When clearly away from usual, they were still so over the next three maps in 75% of cases |
 | Is a defence with little utility left easier to beat? | No. We expected it and found nothing at any point of the round, so no card says it |
 
 **The test.** A habit needs at least 50% of rounds, at least 3 maps, at least 60% of those maps, and a 95% interval above 35%. The interval is the wider of Wilson and one that treats each map as one cluster. The backtest finds habits on the first 60% of a team's maps and checks them on the rest. The roster filter uses each team's latest five players, so the backtest describes teams whose core stayed together.
 
 **The win chance.** A logistic model with one curve for equipment and one number for the rating gap, both teams treated alike. Ready ultimates, money, map score, the previous round and Operators are left out, because each adds 0.3 points or less to how well it ranks rounds.
+
+**The win plan.** It rests on 28 choices, compared in like situations. The first point has strong and medium evidence, the second repeats but has no proven gain, and the third is neutral. `etl/plan.py` recomputes the numbers behind the labels, and a test fails if they stop fitting.
 
 **Buy-phase setups.** GRID records these as ordinary ability events during freeze time. The supplement's `in_grid: false` records look like missing setups but are not: 113,489 of 113,918 fire in the second before freeze time starts, none fire during it, and most are smokes and recon. We leave them out.
 
@@ -71,6 +77,7 @@ The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-
 - Cloud9's main team appears only in 2025 matches. Cloud9 GC appears from July to September 2026.
 - Place names are the nearest callout point, so they can be one area off.
 - The win chance describes how rounds like this one usually go. It is for reviewing a match, not for calls during one, and it does not say why a round was won.
+- Going to a site at once goes with more round wins, but we cannot show that the move alone causes them.
 - Charges that refill mid-round are not seen until the next snapshot.
 
 ## Data and third parties
