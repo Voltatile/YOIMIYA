@@ -202,6 +202,168 @@
    "high": 0.474
   }
  ],
+ "board": {
+  "fit_on": "Game Changers 2025",
+  "n_fit": 20001,
+  "maps_fit": 984,
+  "model": {
+   "attack": -0.0155,
+   "pistol": 0.0843,
+   "strength_400": 1.0461,
+   "gear_over_0k": 0.152,
+   "gear_over_10k": -0.0595,
+   "gear_over_20k": -0.0425,
+   "gear_over_25k": -0.027
+  },
+  "tests": [
+   {
+    "group": "Game Changers 2026",
+    "n": 13798,
+    "maps": 677,
+    "auc": 0.71,
+    "auc_gear": 0.715,
+    "auc_both": 0.725,
+    "gain": {
+     "strength": {
+      "gain": 0.0102,
+      "lo": 0.0046,
+      "hi": 0.0153
+     },
+     "ready ultimates": {
+      "gain": 0.0013,
+      "lo": -0.0004,
+      "hi": 0.0027
+     },
+     "money left": {
+      "gain": -0.0003,
+      "lo": -0.0007,
+      "hi": 0.0
+     },
+     "map score": {
+      "gain": 0.002,
+      "lo": 0.0008,
+      "hi": 0.0032
+     },
+     "previous round won": {
+      "gain": 0.0007,
+      "lo": 0.0002,
+      "hi": 0.0011
+     },
+     "survivors of the previous round": {
+      "gain": 0.0003,
+      "lo": 0.0,
+      "hi": 0.0005
+     },
+     "Operators": {
+      "gain": 0.0,
+      "lo": -0.0002,
+      "hi": 0.0002
+     }
+    },
+    "per_ultimate": 0.0132,
+    "calibration": [
+     {
+      "said": 0.216,
+      "was": 0.259,
+      "n": 2760
+     },
+     {
+      "said": 0.416,
+      "was": 0.418,
+      "n": 2760
+     },
+     {
+      "said": 0.508,
+      "was": 0.52,
+      "n": 2760
+     },
+     {
+      "said": 0.606,
+      "was": 0.588,
+      "n": 2759
+     },
+     {
+      "said": 0.811,
+      "was": 0.8,
+      "n": 2759
+     }
+    ]
+   },
+   {
+    "group": "VCT 2025",
+    "n": 6792,
+    "maps": 322,
+    "auc": 0.689,
+    "auc_gear": 0.696,
+    "auc_both": 0.705,
+    "gain": {
+     "strength": {
+      "gain": 0.0084,
+      "lo": 0.0024,
+      "hi": 0.0152
+     },
+     "ready ultimates": {
+      "gain": 0.0029,
+      "lo": 0.0003,
+      "hi": 0.0053
+     },
+     "money left": {
+      "gain": -0.0003,
+      "lo": -0.001,
+      "hi": 0.0004
+     },
+     "map score": {
+      "gain": 0.0002,
+      "lo": -0.0016,
+      "hi": 0.0021
+     },
+     "previous round won": {
+      "gain": 0.0008,
+      "lo": -0.0001,
+      "hi": 0.0017
+     },
+     "survivors of the previous round": {
+      "gain": 0.0004,
+      "lo": -0.0002,
+      "hi": 0.0008
+     },
+     "Operators": {
+      "gain": 0.0002,
+      "lo": -0.0002,
+      "hi": 0.0005
+     }
+    },
+    "per_ultimate": 0.0168,
+    "calibration": [
+     {
+      "said": 0.253,
+      "was": 0.255,
+      "n": 1359
+     },
+     {
+      "said": 0.437,
+      "was": 0.475,
+      "n": 1359
+     },
+     {
+      "said": 0.506,
+      "was": 0.496,
+      "n": 1358
+     },
+     {
+      "said": 0.576,
+      "was": 0.538,
+      "n": 1358
+     },
+     {
+      "said": 0.78,
+      "was": 0.782,
+      "n": 1358
+     }
+    ]
+   }
+  ]
+ },
  "league": {
   "attacker": {
    "won": 0.457,

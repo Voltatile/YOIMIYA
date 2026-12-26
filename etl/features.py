@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from .abilities import CLASS, TRAP
 from .extract import CACHE
-from .ledger import audit_at_plant, replay, side_team, stopping_left
+from .ledger import audit_at_plant, life_events, replay, side_team, stopping_left
 
 CLOCK = tuple(range(0, 85, 5))
 SUPPORT_S, SUPPORT_M, TRADE_S = 4.0, 25.0, 5.0
@@ -71,6 +71,14 @@ def slim_casts(rnd: dict) -> list[tuple]:
     return out[::-1]
 
 
+def survivors(rnd: dict, team: str) -> int:
+    alive = {p for p, v in rnd["players"].items() if v["team"] == team and v["agent"]}
+    for t, p, up in life_events(rnd):
+        if t <= rnd["end"] and rnd["players"].get(p, {}).get("team") == team:
+            alive.add(p) if up else alive.discard(p)
+    return len(alive)
+
+
 def reduce_series(path: str):
     with open(path, "rb") as fh:
         rounds = pickle.load(fh)["rounds"]
@@ -98,11 +106,14 @@ def reduce_series(path: str):
         for p, v in r["players"].items():
             if "operator" in v["guns"]:
                 op.setdefault(v["team"], []).append(p)
+        # GRID's round ids skip a number on 25 maps. The score is what the scoreboard and the VOD show.
+        number = sum(v["score"] for v in r["teams"].values()) + 1
         rows.append({
             "series": r["series_id"], "game": r["game_id"], "game_no": r["game_no"], "map": r["map"],
-            "event": r["event"], "date": r["date"], "round": r["round"], "winner": r["winner"],
+            "event": r["event"], "date": r["date"], "at": r["t0"], "round": number, "winner": r["winner"],
             "end": r["end"], "stop": stop,
-            "teams": {t: {"name": v["name"], "side": v["side"], "loadout": v["loadout"]} for t, v in r["teams"].items()},
+            "teams": {t: {**{k: v[k] for k in ("name", "side", "loadout", "money", "ready")}, "left": survivors(r, t)}
+                      for t, v in r["teams"].items()},
             "players": {p: (v["name"], v["team"], v["agent"]) for p, v in r["players"].items()},
             "spawn": {p: v["pos"] for p, v in r["players"].items() if v["pos"]},
             "bounds": r["bounds"], "plant": r["plant"] and {"t": r["plant"]["t"], "pos": r["plant"]["pos"]},

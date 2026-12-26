@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .board import matches, score_rounds
 from .cards import build_cards
 from .extract import CACHE, DATA_DIR, ROOT
 from .features import CLOCK, load_all
@@ -187,18 +188,19 @@ def team_job(args):
     team, rows = args
     five = roster(rows, team)
     kept = same_core(rows, team, five)
-    maps = {}
+    maps, boards = {}, {}
     for name in sorted({r["map"] for r in kept}):
         on_map = [r for r in kept if r["map"] == name]
         if len({r["game"] for r in on_map}) < MIN_MAPS or name not in FRAMES:
             continue
         maps[name] = {s: build_slice(sel, team, s, FRAMES[name], LEAGUE)
                       for s in ("defender", "attacker") if (sel := side_rounds(on_map, team, s))}
+        boards[name] = matches(on_map, team)
     if not maps:
         return None
     return {"id": team, "name": rows[-1]["teams"][team]["name"], "roster": sorted(five.values(), key=str.lower),
             "last": rows[-1]["date"], "event": rows[-1]["event"],
-            "all_maps": len({r["game"] for r in rows}), "core_maps": len({r["game"] for r in kept}), "maps": maps}
+            "all_maps": len({r["game"] for r in rows}), "core_maps": len({r["game"] for r in kept}), "maps": maps, "boards": boards}
 
 
 def backtest_job(args):
@@ -281,6 +283,7 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
     global MODEL
     print(f"{len(rows)} rounds on {len({r['game'] for r in rows})} maps")
     MODEL, trade = fit_trade_model(rows)
+    chance = score_rounds(rows)  # also adds the chance to every round, for the boards
     for name in sorted({r["map"] for r in rows}):
         sel = [r for r in rows if r["map"] == name]
         FRAMES[name] = Frame(name, sel[0]["bounds"], occ[name],
@@ -318,7 +321,7 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
         "ledger": {"n": n_led, "ok": sum(v for (k, _), v in audit.items() if k == "ok")},
         "offgrid": {"n": corpus["offgrid"], "at_reset": corpus["offgrid_at_reset"],
                     "in_buy_phase": corpus["offgrid_in_buy_phase"]},
-        "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "league": league, "clock_t": list(CLOCK),
+        "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "board": chance, "league": league, "clock_t": list(CLOCK),
     }
 
     shown = {t["id"] for t in teams}

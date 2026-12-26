@@ -91,10 +91,46 @@ def make_habits(rng, name: str, side: str, agent: str) -> list[dict]:
     return out
 
 
+def buy(rng, eco: dict, number: int) -> tuple[int, int]:
+    """Spend one team's money before a round. Returns (equipment value, ready ultimates). Prices and choices are made up."""
+    if number in (1, 13):
+        eco.update(bank=4000, gear=0, lost=0, points=[0] * 5)
+    elif number > 24:
+        eco.update(bank=25000, gear=0, points=[ULTIMATE_COST - 3] * 5)
+    full = max(0, rng.randint(21000, 28000) - eco["gear"])
+    if number in (1, 13) or (eco["bank"] < full and rng.random() < (0.25 if eco["lost"] else 0.9)):
+        spend = eco["bank"] - rng.randrange(0, 500, 50)  # all in: a pistol round, or a light buy
+    else:
+        spend = full if eco["bank"] >= full else min(eco["bank"], rng.randint(1000, 5000))
+    spend = max(0, round(spend / 50) * 50)
+    eco["bank"] -= spend
+    return eco["gear"] + spend, sum(p >= ULTIMATE_COST for p in eco["points"])
+
+
+def settle(rng, eco: dict, loadout: int, won: bool) -> int:
+    """Pay one team after a round, carry the survivors' gear over and add ultimate points. Returns the survivors."""
+    left = rng.choices(range(6), (0, 2, 3, 4, 3, 1) if won else (8, 2, 1, 0, 0, 0))[0]
+    eco["lost"] = 0 if won else eco["lost"] + 1
+    eco["bank"] = min(45000, eco["bank"] + (16000 if won else 8000 + 2500 * min(3, eco["lost"])))
+    eco["gear"] = round(loadout * left / 5 * 0.85 / 50) * 50
+    eco["points"] = [0 if p >= ULTIMATE_COST and rng.random() < 0.6 else min(ULTIMATE_COST, p + rng.choice((0, 1, 1, 2, 2, 3)))
+                     for p in eco["points"]]
+    return left
+
+
+def form(team: str, loadout: int, ready: int) -> float:
+    """A team's made-up odds of winning a round: its own form, its equipment and a little for ready ultimates."""
+    gear = loadout / 1000
+    return TEAM_FORM[team] ** 2 * math.exp(0.1 * min(gear, 20) + 0.04 * max(0, gear - 20) + 0.1 * ready)
+
+
 def make_round(rng, ctx: dict, number: int) -> dict:
     name, rooms, sides = ctx["map"], MAPS[ctx["map"]], ctx["sides"]
     att = next(t for t, s in sides.items() if s == "attacker")
-    winner = rng.choices(list(sides), [TEAM_FORM[t] for t in sides])[0]
+    bought = {t: buy(rng, ctx["eco"][t], number) for t in sides}
+    money = {t: ctx["eco"][t]["bank"] for t in sides}
+    winner = rng.choices(list(sides), [form(t, *bought[t]) for t in sides])[0]
+    left = {t: settle(rng, ctx["eco"][t], bought[t][0], t == winner) for t in sides}
     end = rng.uniform(35, 98)
     planted = rng.random() < (0.85 if winner == att else 0.4)
     stop = rng.uniform(22, end - 6) if planted else end
@@ -139,14 +175,16 @@ def make_round(rng, ctx: dict, number: int) -> dict:
                 op_kills.append((rng.uniform(5, 60), holder, in_room(rng, rooms[ctx["op_room"][t]])))
     return {
         "series": ctx["series"], "game": ctx["game"], "game_no": ctx["game_no"], "map": name, "event": "Invented league",
-        "date": ctx["date"], "round": number, "winner": winner, "end": end, "stop": stop,
-        "teams": {t: {"name": TEAMS[t][0], "side": s, "loadout": 20000} for t, s in sides.items()},
+        "date": ctx["date"], "at": ctx["at"] + number, "round": number, "winner": winner, "end": end, "stop": stop,
+        "teams": {t: {"name": TEAMS[t][0], "side": s, "loadout": bought[t][0], "money": money[t], "ready": bought[t][1], "left": left[t]}
+                  for t, s in sides.items()},
         "players": ctx["players"], "spawn": {}, "bounds": {"min": {"x": 0, "y": 0}, "max": {"x": SIZE_X * 100, "y": SIZE_Y * 100}},
         "plant": {"t": stop, "pos": in_room(rng, rooms[site], (.5, .5))} if planted else None,
         "casts": casts, "op": op, "op_kills": op_kills, "opener": openers, "ledger": spent,
     }
 
 
+ULTIMATE_COST = 7
 TEAM_FORM = dict(zip(TEAMS, (1.15, 1.0, 0.95, 1.1, 0.9, 0.9)))
 
 
@@ -167,13 +205,17 @@ def make_corpus(seed: int = SEED):
         for g, m in enumerate(MAPS, 1):
             five = {t: [f"{t}{i}" for i in range(5)] for t in (a, b)}
             players = {p: (TEAMS[t][1][i], t, lineup[t, m][(i + 3) % 5]) for t in (a, b) for i, p in enumerate(five[t])}
-            ctx = {"map": m, "series": f"demo-{n}", "game": f"demo-{n}-{g}", "game_no": g, "date": date, "late": leg == 1 and n > 22,
+            ctx = {"map": m, "series": f"demo-{n}", "game": f"demo-{n}-{g}", "game_no": g, "date": date, "at": n * 1000 + g * 100, "late": leg == 1 and n > 22,
                    "players": players, "five": five, "by_agent": {(v[1], v[2]): p for p, v in players.items()},
-                   "trade": trade, "op": op_rate, "op_room": {t: op_room[t, m] for t in (a, b)}}
-            for number in range(1, rng.randint(19, 24) + 1):
-                ctx["sides"] = {a: "attacker", b: "defender"} if number <= 12 else {a: "defender", b: "attacker"}
+                   "trade": trade, "op": op_rate, "op_room": {t: op_room[t, m] for t in (a, b)}, "eco": {a: {}, b: {}}}
+            score, number = {a: 0, b: 0}, 0
+            while max(score.values()) < 13 or abs(score[a] - score[b]) < 2:  # first to 13, two clear in overtime
+                number += 1
+                swapped = number > 12 if number <= 24 else number % 2 == 0
+                ctx["sides"] = {a: "defender", b: "attacker"} if swapped else {a: "attacker", b: "defender"}
                 ctx["habits"] = {(t, s): habits[t, m, s] for t, s in ctx["sides"].items()}
                 rows.append(make_round(rng, ctx, number))
+                score[rows[-1]["winner"]] += 1
     rows.sort(key=lambda r: (r["date"], r["series"], r["game_no"], r["round"]))
     return rows
 

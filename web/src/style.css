@@ -61,5 +61,33 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 0;bo
 .notes{margin-bottom:20px}.method>h3{margin-top:32px}.notes li{padding:8px 0;border-top:1px solid var(--soft);max-width:100ch}
 .demo{margin:0;padding:10px max(20px,2vw);background:#ffd84d;color:#1b1b1b;font-size:15px}
 .legal{font-size:13px;margin:0}
-@media(max-width:900px){main,.facts,.cols{grid-template-columns:minmax(0,1fr)}.plan{max-height:none}.stick{position:static}}
+.chance{margin-top:44px}.chance h2{font-size:clamp(24px,2.6vw,32px)}.cols.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chance th,.chance td{padding-right:10px;font-variant-numeric:tabular-nums}.chance tbody th{font-weight:400}.chance table{margin-bottom:12px}
+.chance .cols p{max-width:68ch}
+.board{padding:36px max(20px,2vw);border-top:3px solid var(--ink)}
+.board .head{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}.board h2{font-size:clamp(24px,2.6vw,32px)}
+.board .base{max-width:90ch}
+.scroll{position:relative;overflow-x:auto;overscroll-behavior-x:contain}
+.rounds{table-layout:fixed;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;min-width:100%;width:max-content}
+.rounds th,.rounds td{border:0;padding:0;text-align:center;width:36px;height:32px;font-weight:400}
+.rounds tr>:first-child{position:sticky;left:0;z-index:2;width:150px;background:var(--panel);text-align:left;padding-right:12px;font-weight:600;line-height:1.25}
+.rounds small{display:flex;gap:5px;align-items:center;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rounds .part{font-size:13px;font-weight:600;text-align:left;border-left:2px solid var(--ink);padding-left:6px;height:24px}.rounds .part span{position:sticky;left:156px}
+.rounds button{width:100%;min-height:36px;padding:0;border:0;border-radius:0;background:none;font-size:14px}.rounds button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.rounds .on{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.rounds .dot{display:block;width:12px;height:12px;padding:0;flex:none;background:var(--panel)}.rounds .dot.solid{background:var(--hot)}
+.odds>*{border-block:1px solid var(--line)!important}
+.lane{position:relative;height:132px;margin:14px 0;background:linear-gradient(var(--soft),var(--soft)) 0 50%/100% 1px no-repeat}
+.lane .dot{position:absolute;left:50%;margin:0 0 -6px -6px}.lane .stem{position:absolute;left:50%;width:2px;margin-left:-1px;background:var(--hot)}
+.lane .high,.lane .low{position:absolute;left:0;right:0;font-size:12px;font-weight:800;line-height:1}.lane .high{margin-bottom:9px}.lane .low{margin-bottom:-20px}
+.odds>th{vertical-align:top;padding-top:10px!important}.odds small+small{margin-top:2px}
+.axis{position:absolute;right:6px;top:14px;height:132px;display:flex;flex-direction:column;justify-content:space-between;margin-block:-8px;height:148px;font-size:12px;font-weight:400;color:var(--soft);text-align:right}
+.pair{display:flex;gap:2px;align-items:end;justify-content:center;height:72px;margin:10px 0 0;border-bottom:1px solid var(--soft)}
+.pair i{width:9px;border-radius:3px 3px 0 0}.us{background:var(--hot)}.them{background:var(--soft)}
+.gear small i{width:9px;height:9px;border-radius:2px;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.readout{margin:12px 0 26px;min-height:48px;font-weight:600;max-width:90ch}
+.under{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.under .spots{margin:0}.under .spots .picked{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+@media(max-width:900px){main,.facts,.cols,.cols.two,.under{grid-template-columns:minmax(0,1fr)}.plan{max-height:none}.stick{position:static}}
+@media(max-width:600px){.rounds tr>:first-child{width:112px;font-size:14px;padding-right:6px}.rounds small{font-size:12px}.axis{font-size:11px;right:2px;top:56px;height:132px}.lane{height:116px;margin-top:56px}.rounds .part span{left:118px}}
 @media print{:root{color-scheme:light}header,.map,.facts,.method,.actions,.spots,.link{display:none!important}main{display:block}.brief{padding:0}.cards li{break-inside:avoid}}

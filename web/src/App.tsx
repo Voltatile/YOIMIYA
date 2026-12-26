@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Board } from "./Board";
 import { ClockChart, Meter } from "./Charts";
 import { MethodBand } from "./Method";
 import { Plan } from "./Plan";
@@ -131,6 +132,9 @@ export function App() {
           </div>
         </section>
       </main>
+
+      <Board key={`${ready.id}-${map}`} name={ready.name} map={map} matches={ready.boards[map]!}
+        per400={index.method.board.model.strength_400!} check={(index.findings ?? index.method).board} />
 
       <section className="facts">
         <div>
