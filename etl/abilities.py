@@ -18,6 +18,13 @@ TRAP = {"trapwire": 2, "cyber-cage": 2, "spycam": 1, "turret": 1, "alarmbot": 1,
         "shear": 1, "arc-rose": 1, "razorvine": 2, "sonic-sensor": 2, "barrier-mesh": 1, "toxic-screen": 1,
         "poison-cloud": 1, "gatecrash": 1, "rendezvous": 1, "chokehold": 1, "interceptor": 1}
 
+# GRID never sends a "used" event for six of these (Astra, Jett, Neon, Phoenix, Reyna, Veto), but its state
+# still says when each one is ready, which is all the round board needs.
+ULTIMATE = {"annihilation", "armageddon", "bassquake", "blade-storm", "convergent-paths", "cosmic-divide", "dimensional-drift",
+            "empress", "evolution", "from-the-shadows", "hunter's-fury", "kill-contract", "lockdown", "neural-theft", "nightfall",
+            "not-dead-yet", "null-cmd", "orbital-strike", "overdrive", "reckoning", "resurrection", "rolling-thunder",
+            "run-it-back", "seekers", "showstopper", "steel-garden", "thrash", "tour-de-force", "viper's-pit"}
+
 TELEPORT = {"gatecrash", "rendezvous"}
 
 CLASS = {**dict.fromkeys(SMOKE, "smoke"), **dict.fromkeys(STALL, "stall"),

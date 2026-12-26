@@ -12,6 +12,8 @@ We kept 40,591 rounds on 1,983 valid maps, from 160 teams, between January 16, 2
 
 **Setups.** Abilities placed before the round are ordinary GRID events in freeze time. The supplement also has 113,918 records marked `in_grid: false`, which look like missing setups. We checked: 113,489 of them fire in the second before freeze time starts and none fire during it. They come from the round reset, so we leave them out.
 
+**Round numbers.** GRID's round ids skip a number on 25 maps, so we number rounds by the score. Pistol rounds are the first round and the first one after the teams swap sides.
+
 **Charges.** `etl/ledger.py` starts from the snapshot at the end of freeze time and subtracts every use. At each plant GRID gives a second snapshot, and the two agree in 95.9% of 242,651 checks. Most of the rest are charges that refill mid-round.
 
 ## Finding habits
@@ -41,6 +43,38 @@ Habits also weaken: those that passed went from 76% of rounds to 66% on average.
 
 A logistic model predicts whether a lost first duel is traded within 5 seconds, from the distance to the two nearest teammates and to the enemy, the time, and teammate utility just before. Fitted on 2025 and checked on 2026, its predictions are within 2 points of the real rate in each of five groups. The app compares a team's real trade rate with what its spacing predicts, so a team is not blamed for bad luck.
 
+## The round win chance
+
+`etl/board.py` gives both teams a win chance before every round. It is a logistic model of the attackers winning, with four parts:
+
+- **Equipment**, the value of all a team carries when the buy phase ends. One curve serves both teams. It bends at 10k, 20k and 25k credits, because gear on top of a full buy is worth less.
+- **Strength**, an Elo rating from earlier maps in the data only. It moves more after a wider win. A new team starts at 1500, and the app says so when a rating rests on fewer than five maps.
+- A constant for attacking, and one for pistol rounds, where equipment is left out because both teams have the same money.
+
+We fitted it on Game Changers 2025 (20,001 rounds) and froze it. The two other groups were not used to fit it:
+
+| Rounds, sorted by the chance | GC 2026: said | won | VCT 2025: said | won |
+|---|---|---|---|---|
+| Lowest fifth | 22% | 26% | 25% | 26% |
+| Second | 42% | 42% | 44% | 48% |
+| Middle | 51% | 52% | 51% | 50% |
+| Fourth | 61% | 59% | 58% | 54% |
+| Highest fifth | 81% | 80% | 78% | 78% |
+
+To choose what goes in, we measured the AUC: how often a round the attackers won has a higher chance than one they lost. Pistol rounds and overtime are left out here. Intervals resample whole maps.
+
+| Forecast from | GC 2026 | VCT 2025 |
+|---|---|---|
+| Equipment alone | 71.5% | 69.6% |
+| Adding strength | +1.02 (0.46 to 1.53) | +0.84 (0.24 to 1.52) |
+| Then ready ultimates | +0.13 (-0.04 to 0.27) | +0.29 (0.03 to 0.53) |
+| Then map score | +0.20 (0.08 to 0.32) | +0.02 (-0.16 to 0.21) |
+| Then money left, previous round, its survivors, or Operators | 0.07 or less | 0.08 or less |
+
+Only equipment and strength are in the chance. The board still shows ready ultimates, because coaches plan around them. With equipment and strength equal, one more than the other team went with 1 to 2 more points of win chance. The previous round adds almost nothing once equipment is known: winning it mostly shows up as better gear.
+
+These are associations, not proof of what wins a round. A chance of 76% still means one loss in four.
+
 ## An idea we dropped
 
 We expected attackers to win more against a defence that had used up its utility. In even 5v5 rounds after a full buy, we found no effect at any of the six times we tested, so no card says it. The app shows this result.
@@ -51,7 +85,7 @@ Fixed rules in `etl/cards.py` turn passed habits, Operator use and trade rates i
 
 ## The public demo
 
-The match data is licensed and cannot be published. `etl/demo.py` invents teams, floor plans and matches from made-up probabilities, with some habits that last, some that fade, and noise. Nothing in it is fitted to or sampled from real matches. The invented rounds enter the same analysis code after the extraction step. The demo shows how the tool works, not evidence that it works; that evidence is the tables above, which come from the official data.
+The match data is licensed and cannot be published. `etl/demo.py` invents teams, floor plans and matches from made-up probabilities, with some habits that last, some that fade, a simple economy, and noise. Nothing in it is fitted to or sampled from real matches. The invented rounds enter the same analysis code after the extraction step. The demo shows how the tool works, not evidence that it works; that evidence is the tables above, which come from the official data.
 
 ## Limits
 

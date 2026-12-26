@@ -41,3 +41,12 @@ def logit_fit(x: np.ndarray, y: np.ndarray, steps: int = 30) -> tuple[np.ndarray
         hess = (x * (p * (1 - p))[:, None]).T @ x + 1e-9 * np.eye(x.shape[1])
         beta = beta + np.linalg.solve(hess, x.T @ (y - p))
     return beta, beta / np.sqrt(np.diag(np.linalg.inv(hess)))
+
+
+def auc(y: np.ndarray, p: np.ndarray) -> float:
+    """How often a won round was given a higher chance than a lost one. 0.5 is a coin flip."""
+    _, idx, count = np.unique(p, return_inverse=True, return_counts=True)
+    rank = (np.cumsum(count) - (count - 1) / 2)[idx]  # ties share their average rank
+    won = y > 0
+    n = won.sum()
+    return float((rank[won].sum() - n * (n + 1) / 2) / (n * (len(y) - n)))

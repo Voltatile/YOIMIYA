@@ -23,9 +23,11 @@ from pathlib import Path
 import orjson
 import zstandard
 
+from .abilities import ULTIMATE
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.environ.get("STL_DATA_DIR", ROOT.parent / "stl-hackathon-2026-grid-starter"))
-CACHE = ROOT / ".cache" / "rounds"
+CACHE = ROOT / ".cache" / "rounds-2"  # raise the number when the record below changes, so old files are not read
 
 WANTED = (
     "round-started-freezetime", "round-ended-freezetime", "player-used-ability",
@@ -97,6 +99,10 @@ def charges_of(game: dict) -> dict:
     }
 
 
+def ultimate_ready(player: dict) -> bool:
+    return any(a["id"] in ULTIMATE and a.get("ready") and a.get("charges") for a in player.get("abilities", []))
+
+
 def extract_series(row: dict) -> dict:
     sid = row["series_id"]
     rounds: list[dict] = []
@@ -147,7 +153,8 @@ def extract_series(row: dict) -> dict:
                     "round_id": rid, "round": int(rid.rsplit("-", 1)[1]),
                     "t0": now, "freeze_start": freeze_start, "after_timeout": timeout_pending,
                     "teams": {t["id"]: {"name": t["name"], "side": t["side"], "score": t["score"],
-                                        "loadout": t["loadoutValue"]} for t in game["teams"]},
+                                        "loadout": t["loadoutValue"], "money": t["money"],
+                                        "ready": sum(map(ultimate_ready, t["players"]))} for t in game["teams"]},
                     "players": {p["id"]: {
                         "name": p["name"], "team": t["id"], "agent": (p.get("character") or {}).get("id"),
                         "loadout": p.get("loadoutValue", 0),

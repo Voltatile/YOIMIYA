@@ -10,6 +10,7 @@ Built for Sky's The Limit 2026, Category 1 (Utility Placement & Ability Analysis
 
 - **Floor plan.** Setups and casts by phase (before the round, 0 to 20 s, 20 to 40 s, later), drawn on plans made from player positions. No Riot artwork.
 - **Brief.** At most five if-then cards per map and side, each with its count, interval, example rounds and a rule for when to drop it. Fixed rules write the cards, not a language model.
+- **Round board.** For every match on the map, the win chance before each round, from both teams' equipment and their strength before the map. Ready ultimates and the result sit beside it, and the rounds that went most clearly against the chance are listed first for review.
 - **First duels.** How often a lost first duel is traded, against what the players' spacing predicts.
 - **Utility in hand, and the Operator.** Charges still held by living players by round clock, against the league. Who starts with an Operator, and where it gets kills.
 - **Check ourselves.** The same view of your own team, with advice on what to vary.
@@ -25,7 +26,7 @@ npm install
 npm run dev
 ```
 
-The demo opens with **synthetic data**, and says so at the top of the page. Six invented teams play 90 maps on three invented floor plans. `etl/demo.py` makes up the matches, then the same analysis code that reads real matches finds the habits. No number in the demo is about a real team. The section on tested habits at the bottom is the exception: it shows totals measured on the official data, and is labelled that way.
+The demo opens with **synthetic data**, and says so at the top of the page. Six invented teams play 90 maps on three invented floor plans. `etl/demo.py` makes up the matches, then the same analysis code that reads real matches finds the habits. No number in the demo is about a real team. The section on tested habits and the win chance at the bottom is the exception: it shows totals measured on the official data, and is labelled that way.
 
 `npm run build` writes a static site to `web/dist` that any web host can serve. To rebuild the demo data, run `pip install -r requirements.txt` and `python -m etl.demo` from the top folder.
 
@@ -54,9 +55,12 @@ The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-
 | Do habits last? | 284 of 331 that passed the test (86%) still showed in 35% or more of later rounds, against 127 of 194 (65%) that were common but failed it |
 | Are charge counts right? | 95.9% of 242,651 checks match GRID's snapshot at the plant |
 | Does the trade model generalise? | Fitted on 2025, it predicts 2026 trade rates within 2 points in each of five groups |
+| Is the round win chance right? | Set on Game Changers 2025. In Game Changers 2026 and VCT 2025, rounds sorted into five groups were won within 5 points of what it said |
 | Is a defence with little utility left easier to beat? | No. We expected it and found nothing at any point of the round, so no card says it |
 
 **The test.** A habit needs at least 50% of rounds, at least 3 maps, at least 60% of those maps, and a 95% interval above 35%. The interval is the wider of Wilson and one that treats each map as one cluster. The backtest finds habits on the first 60% of a team's maps and checks them on the rest. The roster filter uses each team's latest five players, so the backtest describes teams whose core stayed together.
+
+**The win chance.** A logistic model with one curve for equipment and one number for the rating gap, both teams treated alike. Ready ultimates, money, map score, the previous round and Operators are left out, because each adds 0.3 points or less to how well it ranks rounds.
 
 **Buy-phase setups.** GRID records these as ordinary ability events during freeze time. The supplement's `in_grid: false` records look like missing setups but are not: 113,489 of 113,918 fire in the second before freeze time starts, none fire during it, and most are smokes and recon. We leave them out.
 
@@ -66,6 +70,7 @@ The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-
 - VCT Americas 2025 positions are sampled once a second. The app says so where it matters.
 - Cloud9's main team appears only in 2025 matches. Cloud9 GC appears from July to September 2026.
 - Place names are the nearest callout point, so they can be one area off.
+- The win chance describes how rounds like this one usually go. It is for reviewing a match, not for calls during one, and it does not say why a round was won.
 - Charges that refill mid-round are not seen until the next snapshot.
 
 ## Data and third parties

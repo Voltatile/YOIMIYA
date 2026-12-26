@@ -1,4 +1,4 @@
-import type { Method } from "./types";
+import type { BoardCheck, Method } from "./types";
 import { clock, pct } from "./text";
 
 const num = (n: number) => n.toLocaleString("en-US");
@@ -41,6 +41,7 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
           </table>
         </div>
       </div>
+      <ChanceCheck b={m.board} />
       <h3>What the numbers rest on</h3>
       <ul className="notes">
         <li>{num(m.rounds)} rounds, {num(m.maps)} maps and {m.teams} teams from the official GRID hackathon data, {m.from} to {m.to}.</li>
@@ -52,5 +53,54 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
       </ul>
       <p className="legal">{synthetic ? "Floor plans above are invented. Findings in this section use match data" : "Floor plans are drawn from player positions. Match data"} by GRID, © GRID eSports GmbH and Riot Games. YOIMIYA isn&apos;t endorsed by Riot Games and doesn&apos;t reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
     </section>
+  );
+}
+
+const signed = (v: number) => { const p = (v * 100).toFixed(1); return v >= 0.0005 ? `+${p}` : p.replace("-0.0", "0.0"); };
+const FIFTHS = ["Lowest fifth", "Second", "Middle", "Fourth", "Highest fifth"];
+
+/** How the win chance on the board did on matches that were not used to fit it. */
+function ChanceCheck({ b }: { b: BoardCheck }) {
+  if (!b.tests.length) return null;
+  const miss = Math.max(...b.tests.flatMap((t) => t.calibration.map((c) => Math.abs(c.said - c.was))));
+  const names = Object.keys(b.tests[0]!.gain);
+  const list = (f: (t: BoardCheck["tests"][number]) => string) => b.tests.map(f).join(" and ");
+  return (
+    <div className="chance">
+      <h2>On new matches, the round win chance came within {Math.ceil(miss * 100)} points in every group</h2>
+      <p className="lead">
+        We set it on {num(b.n_fit)} rounds from {b.fit_on}, then compared it with {list((t) => `${num(t.n)} rounds from ${t.group}`)}. Rounds are
+        sorted by the attackers&apos; chance and cut into five equal groups. This says how rounds go on average. A single round can still go either way.
+      </p>
+      <div className="cols two">
+        <div>
+          <h3>What it said, and how often attackers won</h3>
+          <table>
+            <thead>
+              <tr><td />{b.tests.map((t) => <th key={t.group} colSpan={2} scope="colgroup">{t.group}</th>)}</tr>
+              <tr><th scope="col">Rounds</th>{b.tests.flatMap((t) => [<th key={`${t.group}s`} scope="col">Said</th>, <th key={`${t.group}w`} scope="col">Won</th>])}</tr>
+            </thead>
+            <tbody>{FIFTHS.map((f, i) => <tr key={f}><th scope="row">{f}</th>{b.tests.flatMap((t) => {
+              const c = t.calibration[i]!;
+              return [<td key={`${t.group}s`}>{pct(c.said)}</td>, <td key={`${t.group}w`}><b>{pct(c.was)}</b></td>];
+            })}</tr>)}</tbody>
+          </table>
+        </div>
+        <div>
+          <h3>What each piece adds</h3>
+          <p>Take one round the attackers won and one they lost. How often did the won one have the higher chance? Guessing gives 50%.</p>
+          <table>
+            <thead><tr><th scope="col">Forecast from</th>{b.tests.map((t) => <th key={t.group} scope="col">{t.group}</th>)}</tr></thead>
+            <tbody>
+              <tr><th scope="row">Equipment alone</th>{b.tests.map((t) => <td key={t.group}>{(t.auc_gear * 100).toFixed(1)}%</td>)}</tr>
+              {names.map((k) => <tr key={k}><th scope="row">{k === "strength" ? "Equipment and team strength" : `Both, and ${k}`}</th>
+                {b.tests.map((t) => <td key={t.group} title={`95% interval ${signed(t.gain[k]!.lo)} to ${signed(t.gain[k]!.hi)}`}>
+                  {k === "strength" ? <b>{signed(t.gain[k]!.gain)}</b> : signed(t.gain[k]!.gain)}</td>)}</tr>)}
+            </tbody>
+          </table>
+          <p>Differences are in points. Only equipment and strength are in the chance: anything else on top of them adds {(Math.max(...b.tests.flatMap((t) => names.filter((k) => k !== "strength").map((k) => t.gain[k]!.gain))) * 100).toFixed(1)} or less. Pistol rounds and overtime are left out of this table.</p>
+        </div>
+      </div>
+    </div>
   );
 }
