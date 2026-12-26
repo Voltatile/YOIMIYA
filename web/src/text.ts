@@ -26,21 +26,26 @@ export function byCircuit<T extends { event: string; last: string }>(teams: T[])
 
 export type Mode = "scout" | "own";
 
-export function readHash(hash: string): { team: string; map: string; side: Side } | null {
-  const m = /^#(\d+)-([a-z]+)-(attacker|defender)$/.exec(hash);
-  return m ? { team: m[1]!, map: m[2]!, side: m[3] as Side } : null;
+export type View = { team: string; map: string; side: Side; own?: string };
+
+/** #opponent-map-side, and the team the win plan is for when one was picked. */
+export function readHash(hash: string): View | null {
+  const m = /^#(\d+)-([a-z]+)-(attacker|defender)(?:-(\d+))?$/.exec(hash);
+  return m ? { team: m[1]!, map: m[2]!, side: m[3] as Side, ...(m[4] && { own: m[4] }) } : null;
 }
+export const writeHash = (v: View) => `#${v.team}-${v.map}-${v.side}${v.own ? `-${v.own}` : ""}`;
 
 const evidence = (c: Card) =>
   `${c.k}/${c.n} ${c.type === "trade" ? "lost first duels" : "rounds"} (${pct(c.k / c.n)}, 95% interval ${pct(c.lo)} to ${pct(c.hi)}` +
   (c.maps ? `; ${c.maps_hit} of ${c.maps} maps)` : ")");
 
 /** The brief as Markdown: short enough to read before a scrim. */
-export function brief(team: Team, map: string, slice: Slice, mode: Mode, synthetic = false): string {
+export function brief(team: Team, map: string, slice: Slice, mode: Mode, synthetic = false, plan = ""): string {
   const lines = [
+    ...(synthetic ? ["**Synthetic demo data. The teams, players and matches are invented.**", ""] : []),
+    ...(plan ? [plan] : []),
     `# ${team.name}, ${nice(map)}, ${sideWord(slice.side)}`,
     "",
-    ...(synthetic ? ["**Synthetic demo data. This team, its players and its matches are invented.**", ""] : []),
     `${slice.rounds} rounds on ${slice.maps} maps, ${slice.from} to ${slice.to}. ` +
       `Counts only maps where at least four of ${team.roster.join(", ")} played.`,
     "",

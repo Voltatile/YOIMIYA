@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spread } from "./Plan";
-import { brief, byCircuit, clock, nice, readHash } from "./text";
+import { brief, byCircuit, clock, nice, readHash, writeHash } from "./text";
 import type { Slice, Team } from "./types";
 
 const rate = { k: 6, n: 10, lo: 0.4, hi: 0.8 };
@@ -16,6 +16,8 @@ describe("text", () => {
   });
   it("reads only well-formed links", () => {
     expect(readHash("#79-lotus-defender")).toEqual({ team: "79", map: "lotus", side: "defender" });
+    expect(readHash("#79-lotus-defender-3429")).toEqual({ team: "79", map: "lotus", side: "defender", own: "3429" });
+    for (const link of ["#79-lotus-defender", "#79-lotus-attacker-3429"]) expect(writeHash(readHash(link)!)).toBe(link);
     expect(readHash("#79-lotus-middle")).toBeNull();
     expect(readHash("#../x-lotus-defender")).toBeNull();
   });
@@ -30,6 +32,7 @@ describe("text", () => {
   it("labels a brief made from invented matches", () => {
     expect(brief(team, "kilnyard", slice, "scout", true)).toContain("Synthetic demo data");
     expect(brief(team, "lotus", slice, "scout")).not.toContain("Synthetic");
+    expect(brief(team, "kilnyard", slice, "scout", true, "# Win plan").indexOf("Synthetic")).toBeLessThan(5);
   });
   it("groups teams by circuit and year, newest first", () => {
     const teams = [{ event: "VALORANT Masters - Masters Toronto", last: "2025-06-22" }, { event: "Game Changers NA - Split 1 2026", last: "2026-05-01" }, { event: "VCT Americas", last: "2025-08-01" }];

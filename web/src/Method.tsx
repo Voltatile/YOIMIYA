@@ -1,4 +1,4 @@
-import type { BoardCheck, Method } from "./types";
+import type { BoardCheck, Difference, Method, PlanCheck } from "./types";
 import { clock, pct } from "./text";
 
 const num = (n: number) => n.toLocaleString("en-US");
@@ -41,6 +41,7 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
           </table>
         </div>
       </div>
+      <PlanProof p={m.plan} />
       <ChanceCheck b={m.board} />
       <h3>What the numbers rest on</h3>
       <ul className="notes">
@@ -57,6 +58,53 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
 }
 
 const signed = (v: number) => { const p = (v * 100).toFixed(1); return v >= 0.0005 ? `+${p}` : p.replace("-0.0", "0.0"); };
+/** What the win plan rests on. The wider test behind the numbers 28 and 300 is described in METHODOLOGY.md. */
+function PlanProof({ p }: { p: PlanCheck }) {
+  const whole = (v: number) => `${v < 0 ? "-" : "+"}${Math.abs(Math.round(v * 100))}`;
+  const range = (d: Difference) => `${whole(d.gap)} (${whole(d.lo)} to ${whole(d.hi)})`;
+  const rounds = (v: number) => `${v < 0 ? "-" : "+"}${Math.abs(v).toFixed(2)}`;
+  const moves = ([["down", "Lost the first player, 4v5"], ["up", "Got the first kill, 5v4"]] as const).flatMap(([k, label]) => {
+    const d = p.moves[k].new;
+    return d ? [{ label, d }] : [];
+  });
+  const buys = ([["second", "Round after a lost pistol"], ["later", "Later round after a loss"]] as const).flatMap(([k, label]) => {
+    const d = p.force[k];
+    return d ? [{ label, d }] : [];
+  });
+  if (!moves.length || !buys.length) return null;
+  return (
+    <div className="chance">
+      <h2>Of 28 choices we tested for the win plan, two still paid off on new matches</h2>
+      <p className="lead">
+        We compared teams that made a choice with teams that did not, in like situations: same map, equipment, money, team strength and time.
+        Choices that looked good in {p.found_on} were tried again on all other matches. We also built three-point plans for each team from the
+        first season and scored them on later matches. Random plans did just as well, so the win plan promises no gain.
+      </p>
+      <div className="cols two">
+        <div>
+          <h3>Attackers who went to a site at once</h3>
+          <table>
+            <thead><tr><th scope="col">First kill</th><th scope="col">Went: won</th><th scope="col">Did not</th><th scope="col">Like for like</th></tr></thead>
+            <tbody>{moves.map(({ label, d }) => (
+              <tr key={label}><th scope="row">{label}</th><td>{pct(d.did)}</td><td>{pct(d.did_not)}</td><td><b>{range(d)}</b></td></tr>))}</tbody>
+          </table>
+          <p>Points of round wins on new matches, with 95% intervals: {moves.map(({ d }) => `${num(d.chose)} of ${num(d.n)} rounds`).join(" and ")}. Part of the gain is that these teams also got more kills in those 5 seconds, so the move itself may be worth less.</p>
+        </div>
+        <div>
+          <h3>Forcing instead of saving</h3>
+          <table>
+            <thead><tr><th scope="col">When</th><th scope="col">This round</th><th scope="col">Next round</th><th scope="col">Rounds won over four</th></tr></thead>
+            <tbody>{buys.map(({ label, d }) => (
+              <tr key={label}><th scope="row">{label}</th><td>{whole(d.now.gap)}</td><td>{whole(d.next.gap)}</td>
+                <td><b>{rounds(d.four.gap)}</b> ({rounds(d.four.lo)} to {rounds(d.four.hi)})</td></tr>))}</tbody>
+          </table>
+          <p>After a lost pistol, what a force gains now it costs in the next round. Over four rounds neither choice is clearly better, so the plan calls it neutral.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const FIFTHS = ["Lowest fifth", "Second", "Middle", "Fourth", "Highest fifth"];
 
 /** How the win chance on the board did on matches that were not used to fit it. */

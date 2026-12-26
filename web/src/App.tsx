@@ -3,8 +3,10 @@ import { Board } from "./Board";
 import { ClockChart, Meter } from "./Charts";
 import { MethodBand } from "./Method";
 import { Plan } from "./Plan";
-import { brief, byCircuit, clock, type Mode, nice, pct, PHASES, readHash, sideWord } from "./text";
-import type { Card, FloorPlan, Index, Pattern, Phase, Receipt, Side, Team } from "./types";
+import { brief, byCircuit, clock, type Mode, nice, pct, PHASES, readHash, sideWord, type View, writeHash } from "./text";
+import type { Card, FloorPlan, Index, Pattern, Phase, Receipt, Side, Team, TeamPlan } from "./types";
+import { WinPlan } from "./WinPlan";
+import { ownTeam, planText, readyFor } from "./winplan";
 
 const get = async <T,>(path: string): Promise<T> => {
   const res = await fetch(`./data/${path}`);
@@ -12,14 +14,15 @@ const get = async <T,>(path: string): Promise<T> => {
   return res.json();
 };
 
-const START = { team: "79", map: "lotus", side: "defender" as Side };
+const START: View = { team: "96", map: "lotus", side: "defender" };  // G2 Esports, a rival of Cloud9
 const canPrint = window.self === window.top;
 
 export function App() {
   const [index, setIndex] = useState<Index | null>(null);
   const [plans, setPlans] = useState<Record<string, FloorPlan> | null>(null);
+  const [winPlans, setWinPlans] = useState<Record<string, TeamPlan> | null>(null);
   const [team, setTeam] = useState<Team | null>(null);
-  const [view, setView] = useState(() => readHash(location.hash) ?? START);
+  const [view, setView] = useState<View>(() => readHash(location.hash) ?? START);
   const [mode, setMode] = useState<Mode>("scout");
   const [layer, setLayer] = useState<Phase | "duels">("setup");
   const [picked, setPicked] = useState<Pattern | null>(null);
@@ -27,8 +30,8 @@ export function App() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([get<Index>("index.json"), get<Record<string, FloorPlan>>("maps.json")])
-      .then(([i, p]) => { setIndex(i); setPlans(p); }).catch((e) => setError(String(e)));
+    Promise.all([get<Index>("index.json"), get<Record<string, FloorPlan>>("maps.json"), get<Record<string, TeamPlan>>("plans.json")])
+      .then(([i, p, w]) => { setIndex(i); setPlans(p); setWinPlans(w); }).catch((e) => setError(String(e)));
     const onHash = () => { const v = readHash(location.hash); if (v) setView(v); };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
@@ -42,12 +45,12 @@ export function App() {
     return () => { live = false; };
   }, [ref]);
 
-  const go = (next: Partial<typeof view>) => {
+  const go = (next: Partial<View>) => {
     const v = { ...view, team: ref?.id ?? view.team, map, ...next };
     const maps = index?.teams.find((t) => t.id === v.team)?.maps ?? {};
     if (!(v.map in maps)) v.map = Object.keys(maps).sort((a, b) => maps[b]! - maps[a]!)[0] ?? v.map;
     setView(v); setPicked(null); setNote("");
-    history.replaceState(null, "", `#${v.team}-${v.map}-${v.side}`);
+    history.replaceState(null, "", writeHash(v));
   };
 
   const ready = team && team.id === ref?.id ? team : null;
@@ -57,16 +60,22 @@ export function App() {
     () => (layer === "duels" ? [] : (slice?.patterns ?? []).filter((p) => p.phase === layer).slice(0, 9)), [slice, layer]);
 
   if (error) return <p className="pad">The data did not load ({error}). The README explains how to build it.</p>;
-  if (!index || !plans || !ready || !slice) return <p className="pad">Loading the floor plans…</p>;
+  if (!index || !plans || !winPlans || !ready || !slice) return <p className="pad">Loading the floor plans…</p>;
 
   const plan = plans[map]!;
   const league = index.method.league[view.side];
-  const text = brief(ready, map, slice, mode, index.synthetic);
+  const checks = index.findings ?? index.method;
+  const own = ownTeam(index.teams, ready.id, view.own);
+  const mine = own && winPlans[own.id];
+  const expect = readyFor(winPlans[ready.id], ready.maps[map]!);
+  const text = brief(ready, map, slice, mode, index.synthetic, mode === "scout" && mine ? planText(own.name, ready.name, map, mine, expect, checks) : "");
   const copy = () => navigator.clipboard.writeText(text).then(() => setNote("Copied"), () => setNote("Your browser blocked the copy"));
-  const show = (c: Card) => {
-    const p = slice.patterns.find((q) => q.phase === c.phase && q.agent === c.agent && q.ability === c.ability && q.x === c.x && q.y === c.y);
+  const show = (c: Card, side: Side = view.side) => {
+    if (side !== view.side) go({ side });
+    const p = ready.maps[map]![side]!.patterns.find((q) => q.phase === c.phase && q.agent === c.agent && q.ability === c.ability && q.x === c.x && q.y === c.y);
     if (p) { setLayer(p.phase); setPicked(p); } else if (c.type === "trade") setLayer("duels");
   };
+  const showBelow = (c: Card, side: Side) => { show(c, side); document.getElementById("plan")?.scrollIntoView({ block: "start" }); };
 
   return (
     <>
@@ -86,8 +95,13 @@ export function App() {
         <p className="demo" role="note"><b>Synthetic demo data.</b> These teams, players, maps and matches are invented. The analysis is the same code that runs on real matches.</p>
       )}
 
+      {mode === "scout" && own && mine && (
+        <WinPlan own={own} foe={ref!} teams={index.teams} map={map} mine={mine} ready={expect} checks={checks}
+          setOwn={(id) => go({ own: id })} onShow={showBelow} />
+      )}
+
       <main>
-        <section className="map"><div className="stick">
+        <section className="map" id="plan"><div className="stick">
           <div className="layers" role="group" aria-label="What the plan shows">
             {PHASES.map((p) => (
               <button key={p.id} aria-pressed={layer === p.id} onClick={() => { setLayer(p.id); setPicked(null); }}>{p.label}</button>
@@ -120,7 +134,7 @@ export function App() {
                 <p className="proof">
                   <b>{c.k} of {c.n}</b> {c.type === "trade" ? "lost duels" : "rounds"}{c.maps ? `, ${c.maps_hit} of ${c.maps} maps` : ""}
                   {c.status === "holds" && ", still true on the last two maps"}
-                  {c.type !== "operator" && <button className="link" onClick={() => show(c)}>Show on the plan</button>}
+                  {c.type !== "operator" && <button className="link" onClick={() => show(c)}>Show on the map</button>}
                 </p>
               </li>
             ))}
@@ -134,7 +148,7 @@ export function App() {
       </main>
 
       <Board key={`${ready.id}-${map}`} name={ready.name} map={map} matches={ready.boards[map]!}
-        per400={index.method.board.model.strength_400!} check={(index.findings ?? index.method).board} />
+        per400={index.method.board.model.strength_400!} check={checks.board} />
 
       <section className="facts">
         <div>
@@ -161,7 +175,7 @@ export function App() {
             <li key={s.place + s.window}>{s.place}, {s.window.replace("-", " to ")}: {s.k} {s.k === 1 ? "kill" : "kills"}</li>))}</ul>}
         </div>
       </section>
-      <MethodBand m={index.findings ?? index.method} synthetic={index.synthetic} leftOut={index.left_out} />
+      <MethodBand m={checks} synthetic={index.synthetic} leftOut={index.left_out} />
     </>
   );
 }

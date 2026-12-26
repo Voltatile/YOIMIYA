@@ -14,6 +14,8 @@ import random
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
+
 from .abilities import CLASS
 from .analyze import build
 from .extract import ROOT
@@ -124,6 +126,17 @@ def form(team: str, loadout: int, ready: int) -> float:
     return TEAM_FORM[team] ** 2 * math.exp(0.1 * min(gear, 20) + 0.04 * max(0, gear - 20) + 0.1 * ready)
 
 
+def first_death(ctx: dict, number: int, t: float, up: bool, team: str) -> dict:
+    """Where the attackers stand around the first death. Some teams go to a site at once more often than others."""
+    rng, rooms = random.Random(f"{ctx['game']}-{number}"), MAPS[ctx["map"]]  # its own dice, so the rest of the round stays as it was
+    wait = lambda n: [in_room(rng, rooms["Attacker Spawn"]) for _ in range(n)]  # noqa: E731
+    alive = 5 if up else 4
+    go = rng.random() < GO_RATE[team][up]
+    site = rooms[rng.choice([r for r in rooms if "Site" in r])]
+    then = [in_room(rng, site, (.5, .5)) for _ in range(3)] + wait(alive - 3) if go else wait(alive)
+    return {"case": "up" if up else "down", "t": t, "path": np.array([wait(alive) for _ in range(3)]), "then": np.array(then), "quiet": rng.random() < 0.6}
+
+
 def make_round(rng, ctx: dict, number: int) -> dict:
     name, rooms, sides = ctx["map"], MAPS[ctx["map"]], ctx["sides"]
     att = next(t for t, s in sides.items() if s == "attacker")
@@ -155,9 +168,10 @@ def make_round(rng, ctx: dict, number: int) -> dict:
     casts.sort(key=lambda c: c[0])
 
     first_t = rng.uniform(8, 60)
-    openers = dict.fromkeys(sides)
+    openers, death = dict.fromkeys(sides), None
     if first_t < stop:
         won = rng.choice(list(sides))
+        death = first_death(ctx, number, first_t, won == att, att)
         spot = in_room(rng, rooms[rng.choice([r for r in rooms if "Main" in r or r.startswith("Mid")])])
         for t in sides:
             near = rng.expovariate(1 / 11) + 1.5
@@ -180,12 +194,14 @@ def make_round(rng, ctx: dict, number: int) -> dict:
                   for t, s in sides.items()},
         "players": ctx["players"], "spawn": {}, "bounds": {"min": {"x": 0, "y": 0}, "max": {"x": SIZE_X * 100, "y": SIZE_Y * 100}},
         "plant": {"t": stop, "pos": in_room(rng, rooms[site], (.5, .5))} if planted else None,
-        "casts": casts, "op": op, "op_kills": op_kills, "opener": openers, "ledger": spent,
+        "casts": casts, "op": op, "op_kills": op_kills, "opener": openers, "death": death, "ledger": spent,
     }
 
 
 ULTIMATE_COST = 7
 TEAM_FORM = dict(zip(TEAMS, (1.15, 1.0, 0.95, 1.1, 0.9, 0.9)))
+# How often a team goes to a site at once, after losing the first player and after getting the first kill.
+GO_RATE = dict(zip(TEAMS, ((0.12, 0.35), (0.3, 0.2), (0.2, 0.25), (0.08, 0.1), (0.2, 0.4), (0.15, 0.2))))
 
 
 def make_corpus(seed: int = SEED):

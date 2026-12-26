@@ -24,6 +24,7 @@ from .extract import CACHE, DATA_DIR, ROOT
 from .features import CLOCK, load_all
 from .maps import Frame, load_callouts
 from .patterns import GATE, PHASES, exposure, find, recheck, side_rounds, split_maps, status
+from .plan import build_plans
 from .stats import clustered, logit_fit, wilson
 
 MIN_MAPS, MAX_RECEIPTS = 3, 6
@@ -303,6 +304,8 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
     with ProcessPoolExecutor() as pool:  # forked, so workers share FRAMES, LEAGUE and MODEL
         teams = [t for t in pool.map(team_job, [(t, by_team[t]) for t in sorted(by_team)]) if t]
         bt = backtest(pool, by_team_map)
+    kept = {t["id"]: {r["game"] for r in same_core(by_team[t["id"]], t["id"], roster(by_team[t["id"]], t["id"]))} for t in teams}
+    plans, proof = build_plans(rows, FRAMES, kept, chance["fit_on"])
 
     openers = {s: [o for r in rows for t, o in r["opener"].items() if o and r["teams"][t]["side"] == s]
                for s in ("attacker", "defender")}
@@ -321,7 +324,7 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
         "ledger": {"n": n_led, "ok": sum(v for (k, _), v in audit.items() if k == "ok")},
         "offgrid": {"n": corpus["offgrid"], "at_reset": corpus["offgrid_at_reset"],
                     "in_buy_phase": corpus["offgrid_in_buy_phase"]},
-        "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "board": chance, "league": league, "clock_t": list(CLOCK),
+        "backtest": bt, "trade": trade, "dry": dry_defence_test(state), "board": chance, "plan": proof, "league": league, "clock_t": list(CLOCK),
     }
 
     shown = {t["id"] for t in teams}
@@ -330,6 +333,7 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
     (out / "teams").mkdir(parents=True)
     for t in teams:
         dump(out / "teams" / f"{t['id']}.json", t)
+    dump(out / "plans.json", plans)
     dump(out / "maps.json", {m: f.export() for m, f in FRAMES.items()})
     index = [{"id": t["id"], "name": t["name"], "last": t["last"], "event": t["event"], "core_maps": t["core_maps"],
               "maps": {m: sum(s["maps"] for s in v.values()) // len(v) for m, v in t["maps"].items()},

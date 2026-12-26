@@ -50,6 +50,19 @@ export type BoardCheck = {
     gain: Record<string, Gain>; calibration: { said: number; was: number; n: number }[];
   }[];
 };
+/** How often a team did something, next to teams of its strength ("equal"), or to all others when too few are that close. */
+export type Beside = Rate & { maps: number; peers: { kind: "equal" | "all"; teams: number; rate: number } | null };
+export type HabitName = "op_attack" | "op_defence" | "utility_attack" | "utility_defence" | "plant" | "force";
+/** `away` is how far a team is from usual: 1 or more either way is clear. */
+export type Habit = { habit: HabitName; value: number; usual: number; n: number; maps: number; away: number };
+export type TeamPlan = { when: string; down: Beside; up: Beside; force: Beside; habits: Habit[] };
+export type Difference = { n: number; maps: number; chose: number; did: number; did_not: number; gap: number; lo: number; hi: number };
+export type PlanCheck = {
+  found_on: string;
+  moves: Record<"down" | "up", Partial<Record<"found" | "new" | "new_quiet", Difference>>>;
+  force: Partial<Record<"second" | "later", Record<"now" | "next" | "four", Difference>>>;
+  habits: Record<HabitName, { n: number; r: number | null; clear: number; held: number }>;
+};
 type Held = { n: number; held: number; then: number; later: number };
 export type Method = {
   rounds: number; maps: number; series: number; teams: number; from: string; to: string;
@@ -62,7 +75,7 @@ export type Method = {
     n_train: number; n_test: number;
   };
   dry: { t: number; n: number; z: number; low: number; high: number }[];
-  board: BoardCheck;
+  board: BoardCheck; plan: PlanCheck;
   league: Record<Side, League>; clock_t: number[];
 };
 export type TeamRef = { id: string; name: string; last: string; event: string; core_maps: number; maps: Record<string, number>; cards: number };
