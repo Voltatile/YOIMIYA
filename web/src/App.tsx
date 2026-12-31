@@ -6,7 +6,7 @@ import { Plan } from "./Plan";
 import { brief, byCircuit, clock, type Mode, nice, pct, PHASES, readHash, sideWord, type View, writeHash } from "./text";
 import type { Card, FloorPlan, Index, Pattern, Phase, Receipt, Side, Team, TeamPlan } from "./types";
 import { WinPlan } from "./WinPlan";
-import { ownTeam, planText, readyFor } from "./winplan";
+import { ownTeam, planText, readyFor } from "./planRules";
 
 const get = async <T,>(path: string): Promise<T> => {
   const res = await fetch(`./data/${path}`);

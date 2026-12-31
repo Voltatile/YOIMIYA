@@ -104,7 +104,7 @@ We expected attackers to win more against a defence that had used up its utility
 
 ## The brief
 
-Fixed rules in `etl/cards.py` and `web/src/winplan.ts` write every sentence. The first turns passed habits, Operator use and trade rates into at most five if-then cards, the second writes the win plan. Each card has its count, interval, example rounds and a rule for when to drop it. No language model writes them.
+Fixed rules in `etl/cards.py` and `web/src/planRules.ts` write every sentence. The first turns passed habits, Operator use and trade rates into at most five if-then cards, the second writes the win plan. Each card has its count, interval, example rounds and a rule for when to drop it. No language model writes them.
 
 ## The public demo
 

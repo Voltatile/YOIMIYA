@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Beside, Card, Habit, Method, TeamPlan, TeamRef } from "./types";
-import { habitText, ownTeam, planText, proofs, readyFor, standing, verdict } from "./winplan";
+import { habitText, ownTeam, planText, proofs, readyFor, standing, verdict } from "./planRules";
 
 const beside = (k: number, n: number, lo: number, hi: number, rate = 0.15, kind: "equal" | "all" = "equal"): Beside =>
   ({ k, n, lo, hi, maps: 9, peers: { kind, teams: 8, rate } });

@@ -1,7 +1,7 @@
 import { Meter } from "./Charts";
 import type { Beside, Card, Method, Side, TeamPlan, TeamRef } from "./types";
 import { byCircuit, nice } from "./text";
-import { DO, LEVELS, MOVES, peerName, type Proof, proofs, type Ready, TITLES, verdict } from "./winplan";
+import { DO, LEVELS, MOVES, peerName, type Proof, proofs, type Ready, TITLES, verdict } from "./planRules";
 
 type Props = {
   own: TeamRef; foe: TeamRef; teams: TeamRef[]; map: string; mine: TeamPlan; ready: Ready[]; checks: Method;
