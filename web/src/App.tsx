@@ -90,21 +90,22 @@ export function App() {
     <>
       <header>
         <h1>YOIMIYA</h1>
+        <nav className="tabs" aria-label="Sections">
+          {TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => open(id)}>{label}</button>)}
+        </nav>
         <div className="pickers">
+          {own && <label>Your team<select id="own" value={own.id} onChange={(e) => go({ own: e.target.value })}>
+            {byCircuit(index.teams.filter((t) => t.id !== ready.id)).map(([group, list]) => (
+              <optgroup key={group} label={group}>{list.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>}
+          <span className="vs" aria-hidden="true">VS</span>
           <label>Opponent<select id="team" value={ready.id} onChange={(e) => go({ team: e.target.value })}>
             {byCircuit(index.teams).map(([group, teams]) => (
               <optgroup key={group} label={group}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>
           <label>Map<select id="map" value={map} onChange={(e) => go({ map: e.target.value })}>
             {Object.entries(ref!.maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => <option key={m} value={m}>{nice(m)} ({n} maps)</option>)}</select></label>
-          {own && <label>Your team<select id="own" value={own.id} onChange={(e) => go({ own: e.target.value })}>
-            {byCircuit(index.teams.filter((t) => t.id !== ready.id)).map(([group, list]) => (
-              <optgroup key={group} label={group}>{list.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>}
         </div>
         {index.synthetic && <p className="demo" role="note">Synthetic demo data: teams, players, maps and matches are invented. The analysis is the same code that runs on real matches.</p>}
       </header>
-      <nav className="tabs" aria-label="Sections">
-        {TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => open(id)}>{label}</button>)}
-      </nav>
 
       <main>
       <div className={mode === "scout" ? "panel print" : "panel"} hidden={tab !== "plan"}>
@@ -114,16 +115,6 @@ export function App() {
       </div>
 
       <div className="panel print workspace" hidden={tab !== "map"}>
-        <section className="spotlist">
-          {sides}
-          <h2 ref={mapTitle} tabIndex={-1}>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
-          <p className="base">
-            {slice.rounds} rounds on {slice.maps} maps, {slice.from} to {slice.to}. Won {pct(slice.won.k / slice.won.n)}.
-            Counts only maps where at least four of {ready.roster.join(", ")} played.
-          </p>
-          {layer !== "duels" && shown.length > 0 && <PatternList items={shown} picked={picked} onPick={setPicked} />}
-        </section>
-
         <section className="map"><div className="stick">
           <div className="layers" role="group" aria-label="What the plan shows">
             {PHASES.map((p) => (
@@ -139,6 +130,17 @@ export function App() {
                 : "No spot was used in 15% of rounds or more in this phase."}
           </p>
         </div></section>
+
+        <aside className="sidebar">
+        <section className="spotlist">
+          {sides}
+          <h2 ref={mapTitle} tabIndex={-1}>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
+          <p className="base">
+            {slice.rounds} rounds on {slice.maps} maps, {slice.from} to {slice.to}. Won {pct(slice.won.k / slice.won.n)}.
+            Counts only maps where at least four of {ready.roster.join(", ")} played.
+          </p>
+          {layer !== "duels" && shown.length > 0 && <PatternList items={shown} picked={picked} onPick={setPicked} />}
+        </section>
 
         <section className="brief">
           <Toggle label="Purpose" value={mode} set={setMode} options={[["scout", "Scout them"], ["own", "Check ourselves"]]} />
@@ -163,6 +165,7 @@ export function App() {
             <span role="status">{note}</span>
           </div>
         </section>
+        </aside>
       </div>
 
       <div className="panel print" hidden={tab !== "rounds"}>
@@ -175,7 +178,7 @@ export function App() {
           <h2>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
           {sides}
         </div>
-        <p className="base">The bar is this team. The pink mark is what it is compared with. The thin line is the 95% interval.</p>
+        <p className="base">The bar is this team. The teal mark is what it is compared with. The thin line is the 95% interval.</p>
         <section className="facts">
           <div>
             <h3>First duels</h3>
