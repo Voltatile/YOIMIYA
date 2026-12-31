@@ -185,6 +185,11 @@ def build_slice(rows: list, team: str, side: str, frame: Frame, league: dict) ->
     return out
 
 
+def init_worker(frames, league, model):
+    global FRAMES, LEAGUE, MODEL
+    FRAMES, LEAGUE, MODEL = frames, league, model
+
+
 def team_job(args):
     team, rows = args
     five = roster(rows, team)
@@ -301,7 +306,7 @@ def build(rows, audit, occ, state, calls, corpus, out: Path, extra: dict) -> dic
             by_team[t].append(r)
             by_team_map.setdefault((t, r["map"]), []).append(r)
 
-    with ProcessPoolExecutor() as pool:  # forked, so workers share FRAMES, LEAGUE and MODEL
+    with ProcessPoolExecutor(initializer=init_worker, initargs=(FRAMES, LEAGUE, MODEL)) as pool:
         teams = [t for t in pool.map(team_job, [(t, by_team[t]) for t in sorted(by_team)]) if t]
         bt = backtest(pool, by_team_map)
     kept = {t["id"]: {r["game"] for r in same_core(by_team[t["id"]], t["id"], roster(by_team[t["id"]], t["id"]))} for t in teams}
