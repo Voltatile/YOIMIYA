@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./Board";
 import { ClockChart, Meter } from "./Charts";
 import { MethodBand } from "./Method";
@@ -7,6 +7,9 @@ import { brief, byCircuit, clock, type Mode, nice, pct, PHASES, readHash, sideWo
 import type { Card, FloorPlan, Index, Pattern, Phase, Receipt, Side, Team, TeamPlan } from "./types";
 import { WinPlan } from "./WinPlan";
 import { ownTeam, planText, readyFor } from "./planRules";
+
+const TABS = [["plan", "Plan"], ["map", "Map"], ["rounds", "Rounds"], ["stats", "Stats"], ["method", "How we know"]] as const;
+type Tab = (typeof TABS)[number][0];
 
 const get = async <T,>(path: string): Promise<T> => {
   const res = await fetch(`./data/${path}`);
@@ -28,6 +31,10 @@ export function App() {
   const [picked, setPicked] = useState<Pattern | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("plan");
+  const mapTitle = useRef<HTMLHeadingElement>(null);
+  const [toMap, setToMap] = useState(0);
+  useEffect(() => { if (toMap) mapTitle.current?.focus({ preventScroll: true }); }, [toMap]);
 
   useEffect(() => {
     Promise.all([get<Index>("index.json"), get<Record<string, FloorPlan>>("maps.json"), get<Record<string, TeamPlan>>("plans.json")])
@@ -75,33 +82,49 @@ export function App() {
     const p = ready.maps[map]![side]!.patterns.find((q) => q.phase === c.phase && q.agent === c.agent && q.ability === c.ability && q.x === c.x && q.y === c.y);
     if (p) { setLayer(p.phase); setPicked(p); } else if (c.type === "trade") setLayer("duels");
   };
-  const showBelow = (c: Card, side: Side) => { show(c, side); document.getElementById("plan")?.scrollIntoView({ block: "start" }); };
+  const open = (t: Tab) => { setTab(t); scrollTo(0, 0); };
+  const showOnMap = (c: Card, side: Side) => { show(c, side); open("map"); setToMap((n) => n + 1); };
+  const sides = <Toggle label="Side" value={view.side} set={(side) => go({ side })} options={[["defender", "Defending"], ["attacker", "Attacking"]]} />;
 
   return (
     <>
       <header>
         <h1>YOIMIYA</h1>
         <div className="pickers">
-          <label>Team<select id="team" value={ready.id} onChange={(e) => go({ team: e.target.value })}>
+          <label>Opponent<select id="team" value={ready.id} onChange={(e) => go({ team: e.target.value })}>
             {byCircuit(index.teams).map(([group, teams]) => (
               <optgroup key={group} label={group}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>
           <label>Map<select id="map" value={map} onChange={(e) => go({ map: e.target.value })}>
             {Object.entries(ref!.maps).sort((a, b) => b[1] - a[1]).map(([m, n]) => <option key={m} value={m}>{nice(m)} ({n} maps)</option>)}</select></label>
-          <Toggle label="Side" value={view.side} set={(side) => go({ side })} options={[["defender", "Defending"], ["attacker", "Attacking"]]} />
-          <Toggle label="Purpose" value={mode} set={setMode} options={[["scout", "Scout them"], ["own", "Check ourselves"]]} />
+          {own && <label>Your team<select id="own" value={own.id} onChange={(e) => go({ own: e.target.value })}>
+            {byCircuit(index.teams.filter((t) => t.id !== ready.id)).map(([group, list]) => (
+              <optgroup key={group} label={group}>{list.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</optgroup>))}</select></label>}
         </div>
+        {index.synthetic && <p className="demo" role="note">Synthetic demo data: teams, players, maps and matches are invented. The analysis is the same code that runs on real matches.</p>}
       </header>
-      {index.synthetic && (
-        <p className="demo" role="note"><b>Synthetic demo data.</b> These teams, players, maps and matches are invented. The analysis is the same code that runs on real matches.</p>
-      )}
-
-      {mode === "scout" && own && mine && (
-        <WinPlan own={own} foe={ref!} teams={index.teams} map={map} mine={mine} ready={expect} checks={checks}
-          setOwn={(id) => go({ own: id })} onShow={showBelow} />
-      )}
+      <nav className="tabs" aria-label="Sections">
+        {TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? "page" : undefined} onClick={() => open(id)}>{label}</button>)}
+      </nav>
 
       <main>
-        <section className="map" id="plan"><div className="stick">
+      <div className={mode === "scout" ? "panel print" : "panel"} hidden={tab !== "plan"}>
+        {own && mine
+          ? <WinPlan own={own} foe={ref!} map={map} mine={mine} ready={expect} checks={checks} onShow={showOnMap} />
+          : <p className="pad">No win plan for this team yet.</p>}
+      </div>
+
+      <div className="panel print workspace" hidden={tab !== "map"}>
+        <section className="spotlist">
+          {sides}
+          <h2 ref={mapTitle} tabIndex={-1}>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
+          <p className="base">
+            {slice.rounds} rounds on {slice.maps} maps, {slice.from} to {slice.to}. Won {pct(slice.won.k / slice.won.n)}.
+            Counts only maps where at least four of {ready.roster.join(", ")} played.
+          </p>
+          {layer !== "duels" && shown.length > 0 && <PatternList items={shown} picked={picked} onPick={setPicked} />}
+        </section>
+
+        <section className="map"><div className="stick">
           <div className="layers" role="group" aria-label="What the plan shows">
             {PHASES.map((p) => (
               <button key={p.id} aria-pressed={layer === p.id} onClick={() => { setLayer(p.id); setPicked(null); }}>{p.label}</button>
@@ -118,12 +141,7 @@ export function App() {
         </div></section>
 
         <section className="brief">
-          <h2>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
-          <p className="base">
-            {slice.rounds} rounds on {slice.maps} maps, {slice.from} to {slice.to}. Won {pct(slice.won.k / slice.won.n)}.
-            Counts only maps where at least four of {ready.roster.join(", ")} played.
-          </p>
-          {layer !== "duels" && shown.length > 0 && <PatternList items={shown} picked={picked} onPick={setPicked} />}
+          <Toggle label="Purpose" value={mode} set={setMode} options={[["scout", "Scout them"], ["own", "Check ourselves"]]} />
           <h3>{mode === "scout" ? "What to expect" : "What opponents can read"}</h3>
           {slice.cards.length === 0 && <p>No habit passed the test on this map and side. Do not plan around one.</p>}
           <ol className="cards">
@@ -132,7 +150,7 @@ export function App() {
                 <p><b>If</b> {c.if}, <b>then</b> {c.then}.</p>
                 <p className="do">{mode === "scout" ? c.do : c.own}</p>
                 <p className="proof">
-                  <b>{c.k} of {c.n}</b> {c.type === "trade" ? "lost duels" : "rounds"}{c.maps ? `, ${c.maps_hit} of ${c.maps} maps` : ""}
+                  {c.k} of {c.n} {c.type === "trade" ? "lost duels" : "rounds"}{c.maps ? `, ${c.maps_hit} of ${c.maps} maps` : ""}
                   {c.status === "holds" && ", still true on the last two maps"}
                   {c.type !== "operator" && <button className="link" onClick={() => show(c)}>Show on the map</button>}
                 </p>
@@ -145,37 +163,50 @@ export function App() {
             <span role="status">{note}</span>
           </div>
         </section>
+      </div>
+
+      <div className="panel print" hidden={tab !== "rounds"}>
+        <Board key={`${ready.id}-${map}`} name={ready.name} map={map} matches={ready.boards[map]!}
+          per400={index.method.board.model.strength_400!} check={checks.board} />
+      </div>
+
+      <div className="panel stats" hidden={tab !== "stats"}>
+        <div className="head">
+          <h2>{ready.name} {sideWord(view.side)} on {nice(map)}</h2>
+          {sides}
+        </div>
+        <p className="base">The bar is this team. The pink mark is what it is compared with. The thin line is the 95% interval.</p>
+        <section className="facts">
+          <div>
+            <h3>First duels</h3>
+            <Meter label="First duel won" rate={slice.entry.won} league={league.won} />
+            <Meter label="Lost duels traded in 5 s" rate={slice.entry.traded} league={slice.entry.expected} tick="expected from spacing" />
+            <Meter label="Rounds won after winning it" rate={slice.entry.convert} league={league.convert} />
+            <Meter label="Teammate utility in the 4 s before" rate={slice.entry.supported} league={league.supported} />
+            <p>Usually taken by {slice.entry.first.slice(0, 2).map(([n, k]) => `${n} (${k})`).join(" and ")}. The nearest teammate is {slice.entry.nearest} m away, league {league.nearest} m.</p>
+          </div>
+          <div>
+            <h3>Utility still in hand</h3>
+            <ClockChart t={index.method.clock_t} team={slice.clock} league={slice.league_clock} name={ready.name} />
+            <p>Smokes, flashes and area denial held by living players. A low count alone does not make a team easier to beat: see How we know.</p>
+          </div>
+          <div>
+            <h3>Operator</h3>
+            <Meter label="Rounds started with one" rate={slice.operator.start} league={null} />
+            {slice.operator.start.k > 0 ? <>
+              <p>Held by {slice.operator.holders.map(([n, k]) => `${n} (${k})`).join(", ")}.</p>
+              <Meter label="Rounds won with it" rate={slice.operator.win_with} league={slice.operator.win_without.k / Math.max(1, slice.operator.win_without.n)} tick="without it" />
+            </> : <p>They have not started a round with one here.</p>}
+            {slice.operator.kill_spots.length > 0 && <ul>{slice.operator.kill_spots.slice(0, 4).map((s) => (
+              <li key={s.place + s.window}>{s.place}, {s.window.replace("-", " to ")}: {s.k} {s.k === 1 ? "kill" : "kills"}</li>))}</ul>}
+          </div>
+        </section>
+      </div>
+
+      <div className="panel" hidden={tab !== "method"}>
+        <MethodBand m={checks} synthetic={index.synthetic} leftOut={index.left_out} />
+      </div>
       </main>
-
-      <Board key={`${ready.id}-${map}`} name={ready.name} map={map} matches={ready.boards[map]!}
-        per400={index.method.board.model.strength_400!} check={checks.board} />
-
-      <section className="facts">
-        <div>
-          <h3>First duels</h3>
-          <Meter label="First duel won" rate={slice.entry.won} league={league.won} />
-          <Meter label="Lost duels traded in 5 s" rate={slice.entry.traded} league={slice.entry.expected} tick="expected from spacing" />
-          <Meter label="Rounds won after winning it" rate={slice.entry.convert} league={league.convert} />
-          <Meter label="Teammate utility in the 4 s before" rate={slice.entry.supported} league={league.supported} />
-          <p>Usually taken by {slice.entry.first.slice(0, 2).map(([n, k]) => `${n} (${k})`).join(" and ")}. The nearest teammate is {slice.entry.nearest} m away, league {league.nearest} m.</p>
-        </div>
-        <div>
-          <h3>Utility still in hand</h3>
-          <ClockChart t={index.method.clock_t} team={slice.clock} league={slice.league_clock} name={ready.name} />
-          <p>Smokes, flashes and area denial held by living players. A low count alone does not make a team easier to beat: see the test below.</p>
-        </div>
-        <div>
-          <h3>Operator</h3>
-          <Meter label="Rounds started with one" rate={slice.operator.start} league={null} />
-          {slice.operator.start.k > 0 ? <>
-            <p>Held by {slice.operator.holders.map(([n, k]) => `${n} (${k})`).join(", ")}.</p>
-            <Meter label="Rounds won with it" rate={slice.operator.win_with} league={slice.operator.win_without.k / Math.max(1, slice.operator.win_without.n)} tick="without it" />
-          </> : <p>They have not started a round with one here.</p>}
-          {slice.operator.kill_spots.length > 0 && <ul>{slice.operator.kill_spots.slice(0, 4).map((s) => (
-            <li key={s.place + s.window}>{s.place}, {s.window.replace("-", " to ")}: {s.k} {s.k === 1 ? "kill" : "kills"}</li>))}</ul>}
-        </div>
-      </section>
-      <MethodBand m={checks} synthetic={index.synthetic} leftOut={index.left_out} />
     </>
   );
 }

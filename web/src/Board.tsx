@@ -37,6 +37,16 @@ export function Board({ name, map, matches, per400, check }: Props) {
         {missing > 0 && ` The data lacks ${missing} ${missing === 1 ? "round" : "rounds"} of this map.`}
       </p>
 
+      <div className="under">
+          <h3>Rounds to rewatch first</h3>
+          {odd.length === 0 ? <p>No round went clearly against the chance.</p> : <ol className="spots">
+            {odd.map((r) => <li key={r.n} className={r.n === at ? "picked" : ""}><button onClick={() => jump(r.n)}>
+              <i className={r.won ? "dot solid" : "dot"}>{r.n}</i>
+              <span>{r.won ? "Won" : "Lost"} {r.side}, {r.pistol ? "pistol round" : `${buyName(r.gear)} against ${buyName(r.foeGear)}`}</span>
+              <b>{pct(r.chance)}</b></button></li>)}</ol>}
+        </div>
+
+      <p className="readout">{at === null ? "Point at a round, or tap it, to read its numbers." : sentence(rounds.find((r) => r.n === at)!)}</p>
       <div className="scroll" tabIndex={0} role="group" aria-label="Rounds of the match, scrolls sideways">
         <table className="rounds">
           <thead>
@@ -72,26 +82,15 @@ export function Board({ name, map, matches, per400, check }: Props) {
           </tbody>
         </table>
       </div>
-      <p className="readout">{at === null ? "Point at a round, or tap it, to read its numbers." : sentence(rounds.find((r) => r.n === at)!)}</p>
 
-      <div className="under">
-        <div>
-          <h3>Rounds to rewatch first</h3>
-          {odd.length === 0 ? <p>No round went clearly against the chance.</p> : <ol className="spots">
-            {odd.map((r) => <li key={r.n} className={r.n === at ? "picked" : ""}><button onClick={() => jump(r.n)}>
-              <i className={r.won ? "dot solid" : "dot"}>{r.n}</i>
-              <span>{r.won ? "Won" : "Lost"} {r.side}, {r.pistol ? "pistol round" : `${buyName(r.gear)} against ${buyName(r.foeGear)}`}</span>
-              <b>{pct(r.chance)}</b></button></li>)}</ol>}
-        </div>
-        <div>
-          <h3>How to read it</h3>
+      <details className="how">
+        <summary>How to read it</summary>
           <p>The chance rests on two things: the equipment of both teams and their strength before the map. In pistol rounds it is strength alone. A round to rewatch was lost at 65% or more, or won at 35% or less.</p>
           <p>Equipment is the value of everything a team carries. Under 10k is an eco, under 20k a light buy, and from 20k a full buy.</p>
           <p>Ready ultimates are shown but not counted. One more than the opponent went with about {Math.min(...lifts)} to {Math.max(...lifts)} points more, too little to change the picture.
             {rounds.some((r) => r.n > 24) && " Overtime sets every ultimate 3 points short before each round, so it starts with none ready."}</p>
           <p>Use it to review a match. It says how rounds like this one usually go, not why this one was won.</p>
-        </div>
-      </div>
+      </details>
     </section>
   );
 }
