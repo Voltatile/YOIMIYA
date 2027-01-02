@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from etl import demo
+from etl import board, demo
 from etl.board import by_game, inputs, mark_pistols, matches, ratings, score_rounds
 from etl.extract import ultimate_ready
 from etl.features import survivors
@@ -100,6 +100,11 @@ def test_auc_counts_ties_as_half():
     assert auc(y, np.array([0.9, 0.8, 0.2, 0.1])) == 1
     assert auc(y, np.array([0.5] * 4)) == 0.5
     assert auc(y, np.array([0.9, 0.3, 0.3, 0.1])) == 0.875
+
+
+def test_auc_ties_chances_with_last_bit_differences():
+    chance = board.expit(np.array([1.0, 1.000000000000001]))
+    assert auc(np.array([1, 0]), chance) == 0.5
 
 
 def test_only_a_charged_ultimate_is_ready():

@@ -86,7 +86,8 @@ def short(v: float) -> float:
 
 
 def expit(z):
-    return 1 / (1 + np.exp(-z))
+    # Remove platform-dependent last-bit differences so equal chances remain ties.
+    return np.round(1 / (1 + np.exp(-z)), 12)
 
 
 def resample(games: np.ndarray, seed: int = 0):
@@ -134,11 +135,11 @@ def score_rounds(rows: list) -> dict:
     steps = {"equipment": forecast(gear), "strength": forecast(both),
              **{name: forecast(np.column_stack([both, more[:, i]])) for i, name in enumerate(EXTRA)}}
     tests = []
-    for name in names[np.argsort(-sizes)]:
+    for name in names[np.argsort(-sizes, kind="stable")]:
         if name == fit_on:
             continue
         sel = np.flatnonzero(label == name)
-        order = sel[np.argsort(chance[sel])]
+        order = sel[np.argsort(chance[sel], kind="stable")]
         part = np.flatnonzero((label == name) & usable)
         draws = list(resample(game[part]))
         gain = {}

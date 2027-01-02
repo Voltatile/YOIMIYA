@@ -64,8 +64,8 @@ def fit_trade_model(rows: list) -> tuple[np.ndarray, dict]:
     train, test = [r for r in rows if r["date"] < "2026"], [r for r in rows if r["date"] >= "2026"]
     xa, ya = xy(train)
     xb, yb = xy(test)
-    held = 1 / (1 + np.exp(-xb @ logit_fit(xa, ya)[0]))
-    order = np.argsort(held)
+    held = np.round(1 / (1 + np.exp(-xb @ logit_fit(xa, ya)[0])), 12)
+    order = np.argsort(held, kind="stable")
     calib = [{"said": round(float(held[i].mean()), 3), "was": round(float(yb[i].mean()), 3), "n": len(i)}
              for i in np.array_split(order, 5)]
     beta, z = logit_fit(*xy(rows))
