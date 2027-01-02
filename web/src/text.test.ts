@@ -14,12 +14,38 @@ describe("text", () => {
   it("counts the round clock down from 1:40", () => {
     expect([0, 20, 95, 130].map(clock)).toEqual(["1:40", "1:20", "0:05", "0:00"]);
   });
+  it("rounds half seconds like the Python card clock and clamps at zero", () => {
+    const times = [-0.5, 0, 20, 39.5, 40.499, 40.5, 40.501, 41.5, 98.5, 99.499, 99.5, 99.501, 100, 100.5, 130];
+    expect(times.map(clock)).toEqual([
+      "1:41", "1:40", "1:20", "1:01", "1:00", "1:00", "0:59", "0:59", "0:02", "0:01", "0:01", "0:00", "0:00", "0:00", "0:00",
+    ]);
+  });
   it("reads only well-formed links", () => {
     expect(readHash("#79-lotus-defender")).toEqual({ team: "79", map: "lotus", side: "defender" });
     expect(readHash("#79-lotus-defender-3429")).toEqual({ team: "79", map: "lotus", side: "defender", own: "3429" });
     for (const link of ["#79-lotus-defender", "#79-lotus-attacker-3429"]) expect(writeHash(readHash(link)!)).toBe(link);
     expect(readHash("#79-lotus-middle")).toBeNull();
     expect(readHash("#../x-lotus-defender")).toBeNull();
+  });
+  it("round-trips each tab with or without an own team", () => {
+    for (const tab of ["plan", "map", "rounds", "stats", "method"] as const) {
+      const withoutOwn = { team: "79", map: "lotus", side: "defender" as const, tab };
+      const withOwn = { ...withoutOwn, side: "attacker" as const, own: "3429" };
+      for (const [view, hash] of [[withoutOwn, `#79-lotus-defender-${tab}`], [withOwn, `#79-lotus-attacker-3429-${tab}`]] as const) {
+        expect(writeHash(view)).toBe(hash);
+        expect(readHash(hash)).toEqual(view);
+      }
+    }
+  });
+  it("ignores unknown tabs while retaining the rest of the link", () => {
+    for (const [hash, view] of [
+      ["#79-lotus-defender-unknown", { team: "79", map: "lotus", side: "defender" }],
+      ["#79-lotus-attacker-3429-unknown", { team: "79", map: "lotus", side: "attacker", own: "3429" }],
+    ] as const) {
+      const parsed = readHash(hash);
+      expect(parsed).toMatchObject(view);
+      expect([undefined, "plan"]).toContain(Reflect.get(parsed ?? {}, "tab"));
+    }
   });
   it("names agents", () => expect([nice("kay/o"), nice("toxic-screen")]).toEqual(["KAY/O", "Toxic Screen"]));
   it("says so when nothing passed", () => expect(brief(team, "lotus", slice, "scout")).toContain("No habit passed the test"));

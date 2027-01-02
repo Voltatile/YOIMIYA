@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from etl.cards import build_cards, round_clock
+from etl.cards import build_cards, pattern_card, round_clock
 from etl.extract import caster_pose
 from etl.features import opener, slim_casts
 from etl.ledger import audit_at_plant, stopping_left
@@ -105,3 +105,17 @@ def test_fading_habits_do_not_reach_the_brief():
     p["status"] = "holds"
     assert "Turret placed from near A Main" in build_cards(s)[0]["then"]
     assert round_clock(20) == "1:20"
+
+
+def test_round_clock_matches_javascript_at_half_seconds_and_zero():
+    times = [-0.5, 0, 20, 39.5, 40.499, 40.5, 40.501, 41.5, 98.5, 99.499, 99.5, 99.501, 100, 100.5, 130]
+    assert [round_clock(t) for t in times] == [
+        "1:41", "1:40", "1:20", "1:01", "1:00", "1:00", "0:59", "0:59", "0:02", "0:01", "0:01", "0:00", "0:00", "0:00", "0:00",
+    ]
+
+
+def test_flash_advice_does_not_claim_the_caster_position_is_the_flash_location():
+    p = {"phase": "open", "agent": "breach", "ability": "flashpoint", "kind": "flash", "x": 1, "y": 1,
+         "place": "A Main", "t": 10, "k": 30, "n": 40, "lo": .5, "hi": .9, "maps": 4, "maps_hit": 4,
+         "status": "holds", "receipts": []}
+    assert "A Main" not in pattern_card(p)["do"]

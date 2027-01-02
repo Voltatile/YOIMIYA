@@ -26,17 +26,21 @@ export function byCircuit<T extends { event: string; last: string }>(teams: T[])
 
 export type Mode = "scout" | "own";
 
-export type View = { team: string; map: string; side: Side; own?: string };
+export const TABS = [["plan", "Plan"], ["map", "Map"], ["rounds", "Rounds"], ["stats", "Stats"], ["method", "How we know"]] as const;
+export type Tab = (typeof TABS)[number][0];
+export type View = { team: string; map: string; side: Side; own?: string; tab?: Tab };
 
-/** #opponent-map-side, and the team the win plan is for when one was picked. */
+/** #opponent-map-side, optionally followed by your team and the open tab. */
 export function readHash(hash: string): View | null {
-  const m = /^#(\d+)-([a-z]+)-(attacker|defender)(?:-(\d+))?$/.exec(hash);
-  return m ? { team: m[1]!, map: m[2]!, side: m[3] as Side, ...(m[4] && { own: m[4] }) } : null;
+  const m = /^#(\d+)-([a-z]+)-(attacker|defender)(?:-(\d+))?(?:-([a-z]+))?$/.exec(hash);
+  if (!m) return null;
+  const tab = TABS.find(([id]) => id === m[5])?.[0];
+  return { team: m[1]!, map: m[2]!, side: m[3] as Side, ...(m[4] && { own: m[4] }), ...(tab && { tab }) };
 }
-export const writeHash = (v: View) => `#${v.team}-${v.map}-${v.side}${v.own ? `-${v.own}` : ""}`;
+export const writeHash = (v: View) => `#${v.team}-${v.map}-${v.side}${v.own ? `-${v.own}` : ""}${v.tab ? `-${v.tab}` : ""}`;
 
 const evidence = (c: Card) =>
-  `${c.k}/${c.n} ${c.type === "trade" ? "lost first duels" : "rounds"} (${pct(c.k / c.n)}, 95% interval ${pct(c.lo)} to ${pct(c.hi)}` +
+  `${c.k}/${c.n} ${c.type === "trade" ? "lost first duels" : c.type === "pattern" ? "rounds with the agent that reached the phase before the plant or round end" : "rounds"} (${pct(c.k / c.n)}, 95% interval ${pct(c.lo)} to ${pct(c.hi)}` +
   (c.maps ? `; ${c.maps_hit} of ${c.maps} maps)` : ")");
 
 /** The brief as Markdown: short enough to read before a scrim. */

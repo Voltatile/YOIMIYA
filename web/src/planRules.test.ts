@@ -39,7 +39,7 @@ describe("win plan", () => {
   it("takes two team habits and one utility spot a side, and Viper's screen only when nothing else passed", () => {
     const ready = readyFor(plan, { defender: { cards: [card("toxic-screen", 0.9), card("trapwire", 0.5)] }, attacker: { cards: [card("toxic-screen", 0.9), card("x", 0.5, { type: "operator" })] } });
     expect(ready.map((r) => r.title)).toEqual(["Often an Operator on defence", "Early plants", "Omen Trapwire before the round, defending", "Omen Toxic Screen before the round, attacking"]);
-    expect(ready[2]!.fact).toBe("Trapwire placed from near A Main: 9 of 10 rounds with Omen.");
+    expect(ready[2]!.fact).toBe("Trapwire placed from near A Main: 9 of 10 rounds with Omen that reached this phase before the plant or round end.");
     expect(readyFor(undefined, {})).toEqual([]);
   });
   it("writes the plan out with its evidence and no promised gain", () => {

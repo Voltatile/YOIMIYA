@@ -56,6 +56,7 @@ h4{font:800 21px/1.1 var(--head);text-transform:uppercase;margin:0 0 6px}.fact{c
 .layers button{border:0;font:800 18px var(--head);letter-spacing:1px;text-transform:uppercase;color:var(--soft);padding:0 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .layers button[aria-pressed=true]{color:var(--panel)}.layers button[aria-pressed=true]:focus-visible{outline-color:var(--panel)}.layers button:focus-visible{outline-offset:-5px}
 .plan{width:100%;max-height:calc(100vh - 140px);margin-block:8px;display:block}
+.plan-scroll{overflow-x:auto}.scroll-hint{display:none}
 .key{font-size:14px;margin:0 auto;max-width:70ch;color:var(--soft)}
 .sidebar{background:var(--card);padding:20px max(18px,1.8vw) 28px}
 .sidebar h2{font-size:30px}.sidebar .toggle{margin-bottom:14px}.brief{border-top:1px solid var(--line);padding-top:20px}
@@ -133,5 +134,5 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 0;bo
 @media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr)}.plan{max-height:70vh}.stick{position:static}}
 @media(max-width:900px){.facts,.cols,.cols.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.plays{grid-template-columns:minmax(0,1fr)}.hero,.card{padding:20px}.plan{max-height:none}header h1{flex-basis:100%;clip-path:none;font-size:28px;padding-block:8px}.tabs{margin:0;width:100%;flex-wrap:wrap}.tabs button{min-height:46px;font-size:18px;padding:0 12px}.pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin:0;padding:8px 16px}.vs{display:none}.pickers label:last-child{grid-column:1/-1}label select{width:100%}}
-@media(max-width:600px){.rounds tr>:first-child{width:112px;font-size:14px;padding-right:6px}.rounds small{font-size:12px}.axis{font-size:11px;right:2px;top:56px;height:132px}.lane{height:116px;margin-top:56px}.rounds .part span{left:118px}}
+@media(max-width:600px){.plan{min-width:800px}.scroll-hint{display:block;color:var(--soft);font-size:13px}.rounds tr>:first-child{width:112px;font-size:14px;padding-right:6px}.rounds small{font-size:12px}.axis{font-size:11px;right:2px;top:56px;height:132px}.lane{height:116px;margin-top:56px}.rounds .part span{left:118px}}
 @media print{:root{color-scheme:light}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}header h1,.pickers,.tabs,.map,.sidebar .spots,.actions,.link,.toggle,.more{display:none!important}header{display:block;border:0}.demo{border:0;padding:0}.panel{display:none!important}.panel.print{display:block!important}.plays{display:block}.plays .body{display:block}.sidebar{background:none;padding:12px 0}.winplan{padding:12px 0}.cards li,.plays li{break-inside:avoid}.scroll{overflow:visible}.rounds{width:100%;min-width:0;font-size:10px}.rounds th,.rounds td{width:auto}.rounds tr>:first-child{position:static;width:84px}.rounds button{font-size:11px}}

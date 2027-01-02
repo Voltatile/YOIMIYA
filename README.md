@@ -80,6 +80,10 @@ The short version is below. [METHODOLOGY.md](METHODOLOGY.md) has the full write-
 - Going to a site at once goes with more round wins, but we cannot show that the move alone causes them.
 - Charges that refill mid-round are not seen until the next snapshot.
 
+## Built with JetBrains tools
+
+Junie CLI, JetBrains' coding agent, made the changes for tab state in shared links, agent and plant-site counts in Stats, phone map readability, card and map clock rounding, flash advice wording, the manual GitHub Pages workflow, and this follow-up. Claude Code wrote most of the earlier code and reviewed Junie's changes. The sessions are listed in [docs/junie.md](docs/junie.md).
+
 ## Data and third parties
 
 - **Match data** is proprietary to GRID and is not in this repository, nor is the bundle built from it. `etl/findings.json` holds league-wide totals only. `tests/test_no_leak.py` fails if raw data files are added, or if the published bundle is anything but the invented one. Match data by GRID, © GRID eSports GmbH and Riot Games, Inc. Supplements © 2026 Cloud9 Esports, Inc.

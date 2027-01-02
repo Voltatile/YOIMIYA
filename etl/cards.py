@@ -1,6 +1,8 @@
 """If-then cards. Fixed rules over counts: no language model writes tactics here."""
 from __future__ import annotations
 
+import math
+
 from .patterns import GATE
 
 NAMES = {"kay/o": "KAY/O"}
@@ -12,7 +14,7 @@ def title(s: str) -> str:
 
 
 def round_clock(t: float) -> str:
-    left = max(0, round(100 - t))
+    left = max(0, math.floor(100 - t + 0.5))
     return f"{left // 60}:{left % 60:02d}"
 
 
@@ -26,7 +28,7 @@ ADVICE = {
               "Delay it or smoke the other side in some rounds."),
     "recon": ("Stay out of its line at that time, then move once it is spent.",
               "Change the timing or the spot in some rounds."),
-    "flash": ("Do not peek into {place} {at}. Swing after it pops.",
+    "flash": ("Be ready to turn away {at}. Swing after it pops.",
               "Hold it for the second contact in some rounds."),
     "stall": ("Wait it out, then go: that charge is spent.",
               "Keep the charge for the retake in some rounds."),

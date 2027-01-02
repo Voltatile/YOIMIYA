@@ -3,11 +3,25 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from etl import demo
 
 ROOT = Path(__file__).resolve().parent.parent
 BUNDLE = ROOT / "web/public/data"
 BANNED = {".zst", ".jsonl", ".pkl", ".parquet", ".sqlite", ".duckdb"}
+
+
+def unique_pairs(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return result
+
+
+def test_json_rejects_duplicate_keys():
+    with pytest.raises(ValueError):
+        json.loads('{"team":"hidden","team":"demo"}', object_pairs_hook=unique_pairs)
 
 
 def published():
@@ -18,6 +32,7 @@ def published():
 def test_no_data_files():
     files = published()
     assert files
+    assert {p.name for p in (ROOT / "web/public").iterdir()} == {"data"}
     assert [p for p in files if p.suffix in BANNED] == []
     assert [p.name for p in files if p.suffix == ".csv"] == ["callouts.csv"]
     assert not [p for p in files if "public-grid" in p.parts or "dist-grid" in p.parts]
@@ -34,7 +49,7 @@ def test_published_bundle_is_the_invented_one(tmp_path):
     assert {t["id"]: t["name"] for t in index["teams"]} == {k: v[0] for k, v in demo.TEAMS.items()}
     assert set(json.loads((BUNDLE / "maps.json").read_text())) == set(demo.MAPS)
     for name in made:  # every file, so a real plan or map cannot hide beside the invented index
-        assert json.loads((BUNDLE / name).read_text()) == json.loads((tmp_path / "data" / name).read_text()), name
+        assert json.loads((BUNDLE / name).read_text(), object_pairs_hook=unique_pairs) == json.loads((tmp_path / "data" / name).read_text()), name
 
 
 def test_findings_are_totals_only():

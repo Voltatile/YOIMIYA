@@ -97,7 +97,7 @@ const PHASE: Record<Phase, string> = { setup: "before the round", open: "early",
 
 const spotText = (c: Card, side: Side): Ready => ({
   title: `${nice(c.agent!)} ${nice(c.ability!)} ${PHASE[c.phase!]}, ${sideWord(side)}`,
-  fact: `${upper(c.then.replace(/^expect /, ""))}: ${c.k} of ${c.n} rounds with ${nice(c.agent!)}.`, do: c.do, figure: `${c.k}/${c.n}`, of: "rounds", card: c, side,
+  fact: `${upper(c.then.replace(/^expect /, ""))}: ${c.k} of ${c.n} rounds with ${nice(c.agent!)} that reached this phase before the plant or round end.`, do: c.do, figure: `${c.k}/${c.n}`, of: "rounds", card: c, side,
 });
 
 /** Every Viper sets up her screen, so it says less about a team than another spot does. */
