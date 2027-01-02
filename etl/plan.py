@@ -1,7 +1,7 @@
 """The win plan: what a team does at two moments that matter, against teams of its strength, and an opponent's lasting habits.
 
-A wider study compared 28 choices in like situations (METHODOLOGY.md). Only two held on matches that were not used to
-find them: going to a site at once after losing, or getting, the first kill. Forcing a buy came out level with saving.
+A wider study compared 28 choices in like situations (METHODOLOGY.md). Two held on matches that were not used to
+find them, only one after correcting for the number tried: going to a site at once after losing the first kill. Forcing a buy came out level with saving.
 This module reads those choices for every team, repeats the three checks, and tests which habits carry over to later maps.
 """
 from __future__ import annotations

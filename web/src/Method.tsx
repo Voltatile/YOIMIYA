@@ -14,11 +14,11 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
   );
   return (
     <section className="method">
-      <h2>{pct(passed.held / passed.n)} of tested habits were still there on later maps</h2>
+      <h2>{pct(passed.held / passed.n)} of the utility habits that passed the test were still there on later maps</h2>
       {synthetic && <p className="lead"><b>This section is real.</b> It was measured on the official hackathon match data, not on the invented matches in the other tabs. That data is licensed, so the demo ships without it.</p>}
       <p className="lead">
-        We found habits on the first 60% of each team&apos;s maps, then looked for them on the rest. A habit reaches the brief only if it shows
-        in at least {pct(m.gate.freq)} of rounds, on {m.gate.maps} maps or more, on {pct(m.gate.spread)} of those maps, and its interval stays above {pct(m.gate.low)}.
+        We found habits on the first 60% of each team&apos;s maps, then looked for them on the rest. A utility habit reaches the brief only if it shows
+        in at least {pct(m.gate.freq)} of rounds, on {m.gate.maps} maps or more, on {pct(m.gate.spread)} of those maps, and its interval stays above {pct(m.gate.low)}. Operator and trade cards follow looser rules and were not tested this way.
       </p>
       <div className="cols">
         <div>
@@ -34,7 +34,7 @@ export function MethodBand({ m, synthetic, leftOut }: { m: Method; synthetic: bo
         </div>
         <div>
           <h3>An idea that failed</h3>
-          <p>We expected attackers to win more against defenders who had used up their utility. They do not. In even 5v5 rounds after a full buy, attackers won:</p>
+          <p>We expected attackers to win more against defenders who had used up their utility. They do not. In even 5v5 rounds where every player carried over 15k, attackers won:</p>
           <table>
             <thead><tr><th>Clock</th><th>Least left</th><th>Most left</th></tr></thead>
             <tbody>{m.dry.filter((d) => d.t % 20 === 15).map((d) => <tr key={d.t}><td>{clock(d.t)}</td><td>{pct(d.low)}</td><td>{pct(d.high)}</td></tr>)}</tbody>
@@ -74,7 +74,7 @@ function PlanProof({ p }: { p: PlanCheck }) {
   if (!moves.length || !buys.length) return null;
   return (
     <div className="chance">
-      <h2>Of 28 choices we tested for the win plan, two still paid off on new matches</h2>
+      <h2>Of 28 choices we tested for the win plan, one clearly paid off on new matches and a second is doubtful</h2>
       <p className="lead">
         We compared teams that made a choice with teams that did not, in like situations: same map, equipment, money, team strength and time.
         Choices that looked good in {p.found_on} were tried again on all other matches. We also built three-point plans for each team from the
@@ -88,7 +88,7 @@ function PlanProof({ p }: { p: PlanCheck }) {
             <tbody>{moves.map(({ label, d }) => (
               <tr key={label}><th scope="row">{label}</th><td>{pct(d.did)}</td><td>{pct(d.did_not)}</td><td><b>{range(d)}</b></td></tr>))}</tbody>
           </table>
-          <p>Points of round wins on new matches, with 95% intervals: {moves.map(({ d }) => `${num(d.chose)} of ${num(d.n)} rounds`).join(" and ")}. Part of the gain is that these teams also got more kills in those 5 seconds, so the move itself may be worth less.</p>
+          <p>Points of round wins on new matches, with 95% intervals: {moves.map(({ d }) => `${num(d.chose)} of ${num(d.n)} rounds`).join(" and ")}. Only attackers still alive are counted, so a death in those 5 seconds lowers both the count and the chance to win. The move itself may be worth less than this.</p>
         </div>
         <div>
           <h3>Forcing instead of saving</h3>

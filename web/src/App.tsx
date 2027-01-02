@@ -52,6 +52,16 @@ export function App() {
     return () => { live = false; };
   }, [ref]);
 
+  // "Check ourselves" reads your own team's file, not the opponent's
+  const [ownData, setOwnData] = useState<Team | null>(null);
+  const ownId = index && ref ? ownTeam(index.teams, ref.id, view.own)?.id : undefined;
+  useEffect(() => {
+    if (!ownId) return;
+    let live = true;
+    get<Team>(`teams/${ownId}.json`).then((t) => live && setOwnData(t)).catch((e) => setError(String(e)));
+    return () => { live = false; };
+  }, [ownId]);
+
   const go = (next: Partial<View>) => {
     const v = { ...view, team: ref?.id ?? view.team, map, ...next };
     const maps = index?.teams.find((t) => t.id === v.team)?.maps ?? {};
@@ -75,7 +85,10 @@ export function App() {
   const own = ownTeam(index.teams, ready.id, view.own);
   const mine = own && winPlans[own.id];
   const expect = readyFor(winPlans[ready.id], ready.maps[map]!);
-  const text = brief(ready, map, slice, mode, index.synthetic, mode === "scout" && mine ? planText(own.name, ready.name, map, mine, expect, checks) : "");
+  const self = ownData && ownData.id === own?.id ? ownData : null;
+  const selfSlice = self?.maps[map]?.[view.side];
+  const subject = mode === "scout" ? { team: ready, slice } : self && selfSlice ? { team: self, slice: selfSlice } : null;
+  const text = subject ? brief(subject.team, map, subject.slice, mode, index.synthetic, mode === "scout" && mine ? planText(own.name, ready.name, map, mine, expect, checks) : "") : "";
   const copy = () => navigator.clipboard.writeText(text).then(() => setNote("Copied"), () => setNote("Your browser blocked the copy"));
   const show = (c: Card, side: Side = view.side) => {
     if (side !== view.side) go({ side });
@@ -144,23 +157,24 @@ export function App() {
 
         <section className="brief">
           <Toggle label="Purpose" value={mode} set={setMode} options={[["scout", "Scout them"], ["own", "Check ourselves"]]} />
-          <h3>{mode === "scout" ? "What to expect" : "What opponents can read"}</h3>
-          {slice.cards.length === 0 && <p>No habit passed the test on this map and side. Do not plan around one.</p>}
+          <h3>{mode === "scout" ? "What to expect" : `What opponents can read in ${own?.name ?? "your team"}`}</h3>
+          {!subject && <p>No {sideWord(view.side)} rounds of your team on {nice(map)} yet.</p>}
+          {subject?.slice.cards.length === 0 && <p>No habit passed the test on this map and side. Do not plan around one.</p>}
           <ol className="cards">
-            {slice.cards.map((c) => (
+            {subject?.slice.cards.map((c) => (
               <li key={c.if + c.then}>
                 <p><b>If</b> {c.if}, <b>then</b> {c.then}.</p>
                 <p className="do">{mode === "scout" ? c.do : c.own}</p>
                 <p className="proof">
                   {c.k} of {c.n} {c.type === "trade" ? "lost duels" : "rounds"}{c.maps ? `, ${c.maps_hit} of ${c.maps} maps` : ""}
-                  {c.status === "holds" && ", still true on the last two maps"}
-                  {c.type !== "operator" && <button className="link" onClick={() => show(c)}>Show on the map</button>}
+                  {c.status === "holds" && ", also seen on the last two maps"}
+                  {mode === "scout" && c.type !== "operator" && <button className="link" onClick={() => show(c)}>Show on the map</button>}
                 </p>
               </li>
             ))}
           </ol>
           <div className="actions">
-            <button className="main" onClick={copy}>Copy the brief</button>
+            <button className="main" onClick={copy} disabled={!subject}>Copy the brief</button>
             {canPrint && <button onClick={() => print()}>Print</button>}
             <span role="status">{note}</span>
           </div>

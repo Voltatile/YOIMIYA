@@ -140,10 +140,10 @@ def test_demo_teams_go_to_a_site_as_often_as_they_were_told():
 
 
 def test_the_evidence_labels_still_fit_the_findings():
-    """The app calls these strong, medium and neutral. New data that changes the picture must change the words too."""
+    """The app calls these medium, weak and neutral. New data that changes the picture must change the words too."""
     found = json.loads((Path(__file__).resolve().parent.parent / "etl/findings.json").read_text())["plan"]
     down, up = found["moves"]["down"], found["moves"]["up"]
-    assert down["found"]["lo"] > 0 and down["new"]["lo"] > 0 and down["new_quiet"]["lo"] > 0  # strong
-    assert up["found"]["lo"] > 0 and up["new"]["lo"] > 0 > up["new_quiet"]["lo"]  # medium: gone when no other kill follows
+    assert down["found"]["lo"] > 0 and down["new"]["lo"] > 0 and down["new_quiet"]["lo"] > 0  # medium
+    assert up["found"]["lo"] > 0 and up["new"]["lo"] > 0 > up["new_quiet"]["lo"]  # weak: gone when no other kill follows
     assert all(case["four"]["lo"] < 0 < case["four"]["hi"] for case in found["force"].values())  # neutral
     assert all(h["held"] / h["clear"] > 0.65 for h in found["habits"].values())  # repeats

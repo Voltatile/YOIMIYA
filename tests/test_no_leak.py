@@ -33,8 +33,8 @@ def test_published_bundle_is_the_invented_one(tmp_path):
     assert index["teams"] == json.loads((tmp_path / "data/index.json").read_text())["teams"]
     assert {t["id"]: t["name"] for t in index["teams"]} == {k: v[0] for k, v in demo.TEAMS.items()}
     assert set(json.loads((BUNDLE / "maps.json").read_text())) == set(demo.MAPS)
-    for team in (BUNDLE / "teams").glob("*.json"):
-        assert team.read_text() == (tmp_path / "data/teams" / team.name).read_text()
+    for name in made:  # every file, so a real plan or map cannot hide beside the invented index
+        assert json.loads((BUNDLE / name).read_text()) == json.loads((tmp_path / "data" / name).read_text()), name
 
 
 def test_findings_are_totals_only():

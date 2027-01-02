@@ -45,10 +45,10 @@ describe("win plan", () => {
   it("writes the plan out with its evidence and no promised gain", () => {
     const text = planText("Us", "Them", "lotus", plan, readyFor(plan, {}), method);
     expect(text).toContain("# Win plan: Us against Them, Lotus");
-    expect(text).toContain("You lost the first player (4v5): 8 of 87, teams of your strength 15%. You do this about as often as teams of your strength. Strong evidence.");
-    expect(text).toContain("Habit repeats, gain not proven. Team habits this clear were still there on the next three maps 70% of the time, utility spots 86%.");
+    expect(text).toContain("You lost the first player (4v5): 8 of 87, teams of your strength 15%. You do this about as often as teams of your strength. Medium evidence.");
+    expect(text).toContain("Habit repeats, gain not proven. Team habits this clear were still on the same side of usual over the next three maps 70% of the time, utility spots 86%.");
     expect(text).toContain("Neutral.");
     expect(planText("Us", "Them", "lotus", plan, [], method)).toContain("No habit stands out");
   });
-  it("ranks its own proof", () => expect(Object.values(proofs(method)).map((p) => p.level)).toEqual(["strong", "medium", "repeats", "neutral"]));
+  it("ranks its own proof", () => expect(Object.values(proofs(method)).map((p) => p.level)).toEqual(["medium", "weak", "repeats", "neutral"]));
 });

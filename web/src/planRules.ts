@@ -11,7 +11,7 @@ export function ownTeam(teams: TeamRef[], opponent: string, asked?: string): Tea
   return [asked, ...HOME].map((id) => others.find((t) => t.id === id)).find(Boolean) ?? near ?? others[0];
 }
 
-export const LEVELS = { strong: 3, medium: 2, repeats: 1, neutral: 0 } as const;
+export const LEVELS = { strong: 3, medium: 2, weak: 1, repeats: 1, neutral: 0 } as const;
 export type Level = keyof typeof LEVELS;
 export type Proof = { level: Level; label: string; why: string };
 
@@ -20,10 +20,10 @@ export function proofs(m: Method): Record<"down" | "up" | "habits" | "force", Pr
   const all = Object.values(m.plan.habits);
   const sum = (f: (h: (typeof all)[number]) => number) => all.reduce((s, h) => s + f(h), 0);
   return {
-    down: { level: "strong", label: "Strong evidence", why: "It held on matches that were not used to find it." },
-    up: { level: "medium", label: "Medium evidence", why: "It held on new matches too, but not in rounds without another kill in those 5 seconds." },
+    down: { level: "medium", label: "Medium evidence", why: "It held on matches not used to find it, but was smaller when no other kill followed, and only players still alive are counted." },
+    up: { level: "weak", label: "Weak evidence", why: "It was gone when no other kill followed, and in the wider study it did not survive the correction for testing several choices." },
     habits: { level: "repeats", label: "Habit repeats, gain not proven",
-      why: `Team habits this clear were still there on the next three maps ${pct(sum((h) => h.held) / sum((h) => h.clear))} of the time, utility spots ${pct(m.backtest.passed.held / m.backtest.passed.n)}.` },
+      why: `Team habits this clear were still on the same side of usual over the next three maps ${pct(sum((h) => h.held) / sum((h) => h.clear))} of the time, utility spots ${pct(m.backtest.passed.held / m.backtest.passed.n)}.` },
     force: { level: "neutral", label: "Neutral", why: "Over four rounds, forcing and saving came out level." },
   };
 }
@@ -68,7 +68,7 @@ const HABITS: Record<Habit["habit"], { high: Text; low: Text; fact: (h: Habit) =
   },
   utility_defence: {
     high: { title: "Much early utility on defence", do: "Rehearse your opening under early smokes, flashes and stalls." },
-    low: { title: "Little early utility on defence", do: "Expect most of it to be in hand when you reach a site." },
+    low: { title: "Little early utility on defence", do: "Fewer early casts than usual. It does not show that more is left in hand later." },
     fact: (h) => `${h.value.toFixed(1)} casts in the first 20 seconds. Usual is ${h.usual.toFixed(1)}.`,
   },
   plant: {
@@ -83,16 +83,21 @@ const HABITS: Record<Habit["habit"], { high: Text; low: Text; fact: (h: Habit) =
   },
 };
 
-export type Ready = Text & { fact: string; card?: Card; side?: Side };
+export type Ready = Text & { fact: string; figure: string; of: string; card?: Card; side?: Side };
 
-export const habitText = (h: Habit): Ready => ({ ...HABITS[h.habit][h.away > 0 ? "high" : "low"], fact: `${HABITS[h.habit].fact(h)} Last ${h.maps} maps.` });
+const shown = (h: Habit, v: number) => h.habit === "plant" ? clock(v) : h.habit.startsWith("utility") ? v.toFixed(1) : pct(v);
+
+export const habitText = (h: Habit): Ready => ({
+  ...HABITS[h.habit][h.away > 0 ? "high" : "low"], fact: `${HABITS[h.habit].fact(h)} Last ${h.maps} maps.`,
+  figure: shown(h, h.value), of: `usual ${shown(h, h.usual)}`,
+});
 
 const upper = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const PHASE: Record<Phase, string> = { setup: "before the round", open: "early", mid: "mid-round", late: "late" };
 
 const spotText = (c: Card, side: Side): Ready => ({
   title: `${nice(c.agent!)} ${nice(c.ability!)} ${PHASE[c.phase!]}, ${sideWord(side)}`,
-  fact: `${upper(c.then.replace(/^expect /, ""))}: ${c.k} of ${c.n} rounds with ${nice(c.agent!)}.`, do: c.do, card: c, side,
+  fact: `${upper(c.then.replace(/^expect /, ""))}: ${c.k} of ${c.n} rounds with ${nice(c.agent!)}.`, do: c.do, figure: `${c.k}/${c.n}`, of: "rounds", card: c, side,
 });
 
 /** Every Viper sets up her screen, so it says less about a team than another spot does. */
@@ -109,12 +114,12 @@ export function readyFor(plan: TeamPlan | undefined, slices: Partial<Record<Side
 
 export const TITLES = {
   move: "Go to a site together after the first kill",
-  force: "Force only when this round matters more than the next",
+  force: "Agree on one rule for forcing",
   ready: (foe: string) => `Be ready for what ${foe} keeps doing`,
 };
 export const DO = {
-  move: "On attack, have three players at one site within 5 seconds of the first kill. Few teams do this often. It matters most when you are the ones a player down.",
-  force: "Force in the last round of a half, or when they are one round from the map. Otherwise agree on one rule before the match and keep to it.",
+  move: "On attack, have three living players within 30 m of one site 5 seconds after the first kill. Few teams do this often. The evidence is better when you are the ones a player down.",
+  force: "Neither forcing nor saving came out ahead. Pick your rule before the match and keep to it.",
 };
 export const MOVES = [["down", "You lost the first player (4v5)"], ["up", "You got the first kill (5v4)"]] as const;
 
@@ -125,10 +130,10 @@ export function planText(own: string, foe: string, map: string, mine: TeamPlan, 
   const proof = (q: Proof) => `   - ${q.label}. ${q.why}`;
   return [
     `# Win plan: ${own} against ${foe}, ${nice(map)}`, "",
-    `1. **${TITLES.move}**`, `   - ${DO.move}`,
-    ...MOVES.flatMap(([k, label]) => [`   - ${label}: ${count(mine[k])} ${p[k].label}.`]), "",
-    `2. **${TITLES.ready(foe)}**`,
+    `1. **${TITLES.ready(foe)}**`,
     ...(ready.length ? ready.map((r) => `   - ${r.title}. ${r.fact} ${r.do}`) : ["   - No habit stands out. Do not plan around one."]), proof(p.habits), "",
+    `2. **${TITLES.move}**`, `   - ${DO.move}`,
+    ...MOVES.flatMap(([k, label]) => [`   - ${label}: ${count(mine[k])} ${p[k].label}.`]), "",
     `3. **${TITLES.force}**`, `   - ${DO.force}`, `   - ${verdict(mine.force, "force")}`, proof(p.force), "",
   ].join("\n");
 }

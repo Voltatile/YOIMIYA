@@ -26,14 +26,23 @@ ADVICE = {
               "Delay it or smoke the other side in some rounds."),
     "recon": ("Stay out of its line at that time, then move once it is spent.",
               "Change the timing or the spot in some rounds."),
-    "flash": ("Do not peek that lane at that time. Swing after it pops.",
+    "flash": ("Do not peek into {place} {at}. Swing after it pops.",
               "Hold it for the second contact in some rounds."),
     "stall": ("Wait it out, then go: that charge is spent.",
               "Keep the charge for the retake in some rounds."),
 }
 
 
-def pattern_card(p: dict) -> dict:
+# what to do when the scouted team is attacking, so the reader is the one defending
+DEFENDING = {
+    "trap": "It covers their flank or back. Time a flank for after it is cleared or spent.",
+    "smoke": "Hold your angle until it fades, or move so it does not cut you off.",
+    "flash": "Do not hold an exposed angle {at}. Turn away, or have a teammate ready to trade.",
+    "stall": "Fall back until it ends, then retake the position: that charge is spent.",
+}
+
+
+def pattern_card(p: dict, side: str = "defender") -> dict:
     who, what = title(p["agent"]), title(p["ability"])
     if p["phase"] == "setup":
         when = f"{who} is on the map"
@@ -42,6 +51,11 @@ def pattern_card(p: dict) -> dict:
         when = f"{who} is on the map and the clock reads about {round_clock(p['t'])}"
         then = f"expect {what} cast from near {p['place']}"
     do, own = ADVICE[p["kind"]]
+    at = "before the round" if p["phase"] == "setup" else f"around {round_clock(p['t'])}"
+    if side == "attacker":
+        do = DEFENDING.get(p["kind"], do)
+        own = own.replace("for the retake", "for after the plant")
+    do = do.format(at=at, place=p["place"])
     return {"type": "pattern", "kind": p["kind"], "phase": p["phase"], "agent": p["agent"], "ability": p["ability"],
             "x": p["x"], "y": p["y"], "if": when, "then": then, "do": do, "own": own,
             "k": p["k"], "n": p["n"], "lo": p["lo"], "hi": p["hi"], "maps": p["maps"], "maps_hit": p["maps_hit"],
@@ -84,6 +98,6 @@ def build_cards(s: dict) -> list[dict]:
     for p in s["patterns"]:
         if p["gate"] and p["status"] != "fading" and (p["agent"], p["ability"], p["phase"]) not in seen:
             seen.add((p["agent"], p["ability"], p["phase"]))
-            cards.append(pattern_card(p))
+            cards.append(pattern_card(p, s.get("side", "defender")))
     extra = [c for c in (operator_card(s["operator"]), trade_card(s["entry"])) if c]
     return cards[: MAX_CARDS - len(extra)] + extra

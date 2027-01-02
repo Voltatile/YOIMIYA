@@ -15,11 +15,12 @@ export function WinPlan({ own, foe, map, mine, ready, checks, onShow }: Props) {
   const more = (i: number) => (
     <button className="more" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>{open === i ? "Hide details" : "Details"}</button>
   );
-  const card = (i: number, title: string, summary: string, proof: Proof, body: React.ReactNode) => (
+  const card = (i: number, title: string, summary: string, proof: Proof, body: React.ReactNode, figures?: React.ReactNode) => (
     <li className={open === i ? "card open" : "card"}>
       <span className="num">0{i + 1}</span>
       <h3>{title}</h3>
       <p className="sum">{summary}</p>
+      {figures}
       <div className="foot"><Strength p={proof} />{more(i)}</div>
       <div className="body">{body}</div>
     </li>
@@ -30,47 +31,35 @@ export function WinPlan({ own, foe, map, mine, ready, checks, onShow }: Props) {
       <h2>Win plan against {foe.name} on {nice(map)}</h2>
       <p className="base">Three things to prepare, each with how well it is proven. No win chance is promised. {own.name}&apos;s own numbers come from all maps its current five played in {mine.when}.</p>
       <ol className="plays">
-        <li className={open === 0 ? "hero open" : "hero"}>
-          <div className="pitch">
-            <span className="kicker">Priority 01</span>
-            <h3>{TITLES.move}</h3>
-            <p>{DO.move}</p>
-            <div className="foot"><Strength p={{ ...p.down, label: "Strong when a player down, medium when up" }} />{more(0)}</div>
-          </div>
-          <div className={standing(down) === "few" ? "score few" : "score"}>
-            <p className="when">How often you go together when you lose the first player (4v5)</p>
-            <div className="figures">
-              <div className="you"><b>{down.n ? pct(down.k / down.n) : "no data"}</b><span>{own.name}</span></div>
-              {down.peers && standing(down) !== "few" && <><i aria-hidden="true">VS</i><div className="peers"><b>{pct(down.peers.rate)}</b><span>{peerName(down)}</span></div></>}
-            </div>
-            <small>{down.k} of {down.n}{down.n > 0 && `, 95% interval ${pct(down.lo)} to ${pct(down.hi)}`}</small>
-            <p className="say">{verdict(down, "move")}</p>
-          </div>
-          <div className="body">
-            <div className="cases">
-              {MOVES.map(([k, label]) => (
-                <div key={k}>
-                  <Compare label={label} b={mine[k]} />
-                  <p>{verdict(mine[k], "move")}</p>
-                  <Evidence p={p[k]} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </li>
-        {card(1, TITLES.ready(foe.name), ready.length ? ready.slice(0, 2).map((r) => r.title).join(". ") + "." : "No habit stands out on this map.", p.habits, <>
-          {ready.length === 0 && <p>Do not plan around one.</p>}
-          <ul>
+        <li className="hero">
+          <span className="kicker">Priority 01</span>
+          <h3>{TITLES.ready(foe.name)}</h3>
+          {ready.length === 0 && <p>No habit stands out on this map. Do not plan around one.</p>}
+          <ul className="habits">
             {ready.map((r) => (
               <li key={r.title + r.fact}>
-                <p><b>{r.title}</b></p>
-                <p>{r.fact}{r.card && <button className="link" onClick={() => onShow(r.card!, r.side!)}>Show on the map</button>}</p>
+                <p className="figure"><b>{r.figure}</b><span>{r.of}</span></p>
+                <h4>{r.title}</h4>
+                <p className="fact">{r.fact}{r.card && <button className="link" onClick={() => onShow(r.card!, r.side!)}>Show on the map</button>}</p>
                 <p className="do">{r.do}</p>
               </li>
             ))}
           </ul>
           <Evidence p={p.habits} />
-        </>)}
+        </li>
+        {card(1, TITLES.move, DO.move, p.down, <>
+          {MOVES.map(([k, label]) => (
+            <div className="case" key={k}>
+              <Compare label={label} b={mine[k]} />
+              <p>{verdict(mine[k], "move")}</p>
+              <Evidence p={p[k]} />
+            </div>
+          ))}
+        </>, <div className={standing(down) === "few" ? "figures few" : "figures"}>
+          <div className="you"><b>{down.n ? pct(down.k / down.n) : "no data"}</b><span>{own.name}</span></div>
+          {down.peers && standing(down) !== "few" && <div className="peers"><b>{pct(down.peers.rate)}</b><span>{peerName(down)}</span></div>}
+          <p className="when">How often you go together after losing the first player (4v5): {down.k} of {down.n}. {verdict(down, "move")}</p>
+        </div>)}
         {card(2, TITLES.force, verdict(mine.force, "force"), p.force, <>
           <p>{DO.force}</p>
           <Compare label="You force after a loss, with 10k to 20k to spend" b={mine.force} />

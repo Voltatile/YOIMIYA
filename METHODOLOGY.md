@@ -81,14 +81,14 @@ The plan answers "what should we prepare against this team?" with three points, 
 
 **What we tested first.** We wrote down 28 choices a team makes: 3 about buying, 11 on attack, 2 after the plant, 10 on defence and 2 on either side. Each was read at a fixed moment, from where the players stood and what they had at that moment. We then compared rounds in like situations: same map, equipment, money, ready ultimates, team strength and time. Choices that looked good in Game Changers 2025 were tried again on Game Changers 2026 and VCT 2025 together, with a Holm correction for trying several.
 
-Two choices held. Both are about attackers who go to one site at once after the first kill, with three or more players within 30 m of it 5 seconds later:
+One choice held after the correction, and a second narrowly failed it. Both are about attackers who go to one site at once after the first kill, with three or more players within 30 m of it 5 seconds later:
 
 | On new matches | Rounds won when they went | When they did not | Difference, like for like | In rounds without another kill in those 5 seconds |
 |---|---|---|---|---|
 | Lost the first player (4v5) | 39% | 30% | +9.6 (5.2 to 14.0) | +5.6 (0.2 to 10.9) |
 | Got the first kill (5v4) | 74% | 70% | +5.1 (0.8 to 9.4) | -0.5 (-6.2 to 5.1) |
 
-We call the first strong and the second medium. The second one goes away when no other kill follows, and its corrected p-value is just above 0.05. `etl/plan.py` makes this table. The wider study gave +7.4 (2.7 to 12.2) and +6.0 (1.6 to 10.4), with corrected p-values of 0.02 and 0.06. It used about 800 and 350 fewer rounds, since it also needed to know where players stood 10 seconds after the kill. The code for the other 26 choices is not in this repository.
+We call the first medium and the second weak. Only attackers still alive 5 seconds after the kill can be counted at a site, so a death in that window makes the move less likely and the round harder to win. That is why the last column matters: a player down, about half the gap remains. The second one goes away when no other kill follows, and its corrected p-value is just above 0.05. `etl/plan.py` makes this table. The wider study gave +7.4 (2.7 to 12.2) and +6.0 (1.6 to 10.4), with corrected p-values of 0.02 and 0.06. It used about 800 and 350 fewer rounds, since it also needed to know where players stood 10 seconds after the kill. The code for the other 26 choices and for the random plans below is not in this repository.
 
 **Forcing or saving.** After a lost pistol, a force wins 25 points more of that round and 26 points less of the next. Over four rounds the two come out level: -0.07 rounds (-0.32 to 0.18). In later rounds after a loss, with 10k to 20k to spend, it is +0.07 (-0.03 to 0.17). Only rounds where all four are sure to be played count. Otherwise a losing team is seen only when it won enough to stay in the map, which flatters forcing.
 
@@ -96,7 +96,7 @@ We call the first strong and the second medium. The second one goes away when no
 
 **Your team next to its equals.** The app shows how often your current five did each thing in the circuit and year of its last match. It sets that beside teams within 75 rating points in the same group, or beside all others when fewer than five are that close. It calls a difference only when the 95% interval leaves the other teams' rate out.
 
-**What the plan does not promise.** We built three-point plans for every team from Game Changers 2025 and scored them on later matches. Of 300 random plans, 55% did as well or better. So the app shows no expected gain, and the order of the three points follows the proof, not a forecast.
+**What the plan does not promise.** We built three-point plans for every team from Game Changers 2025 and scored them on later matches. Of 300 random plans, 55% did as well or better. So the app shows no expected gain, and the order of the three points puts what is specific to the opponent first. It is not a forecast.
 
 ## An idea we dropped
 

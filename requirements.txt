@@ -1,4 +1,4 @@
-zstandard
-orjson
-numpy
-pytest
+zstandard==0.26.0
+orjson==3.13.0
+numpy==2.6.0
+pytest==9.2.0
